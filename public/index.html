@@ -429,8 +429,30 @@
         el.className = 'tile board-tile ' + ori;
         el.style.cssText = 'width:' + w + 'px;height:' + h + 'px;left:' + x + 'px;top:' + y + 'px;';
         el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
+                    function updateSeat(id, idx, me) {
+      const p = state.players[idx], el = document.getElementById(id);
+      const vipTag = p.isVip ? '[VIP] ' : '';
+      if (me) {
+        el.innerHTML = '<div class="me-avatar"><div class="me-avatar-in">' + AVATARS[idx % 4] + '</div></div><div><strong style="font-size:12px;">' + vipTag + p.name + '</strong><br><span class="player-coins">$ ' + p.chips + ' | V: ' + p.wins + '</span></div>';
+        return;
+      }
+      el.classList.toggle('active', state.started && state.currentTurn === idx);
+      el.innerHTML = '<div class="avatar-ring"><div class="avatar-inner">' + AVATARS[idx % 4] + '</div><div class="tile-count-pill">' + p.handCount + '</div></div><div class="player-tag"><strong>' + vipTag + p.name + '</strong><br><span class="player-coins">$ ' + p.chips + '</span></div>';
+    }
 
-    
-  
-  
-                
+    function clickTile(idx) {
+      if (!state.started || state.currentTurn !== state.mySeat) return;
+      const t = state.myHand[idx];
+      if (!state.board.length) return socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: 'left' });
+      const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
+      const fitL = t.a === f.a || t.b === f.a, fitR = t.a === l.b || t.b === l.b;
+      if (!fitL && !fitR) return;
+      if (fitL && fitR && f.a !== l.b) { selectedIdx = idx; document.getElementById('side-btns').style.display = 'flex'; }
+      else socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: fitL ? 'left' : 'right' });
+    }
+    function confirmSide(side) { document.getElementById('side-btns').style.display = 'none'; socket.emit('playTile', { roomCode: currentRoom, tileIndex: selectedIdx, side }); }
+    function passTurn() { socket.emit('passTurn', { roomCode: currentRoom }); }
+  </script>
+</body>
+</html>
+

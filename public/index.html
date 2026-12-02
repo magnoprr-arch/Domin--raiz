@@ -1,1 +1,29 @@
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Domino Raiz Online</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: radial-gradient(circle at 50% 15%, #3b1d6e 0%, #171238 45%, #0a091d 100%); color: #f8fafc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .screen { position: fixed; inset: 0; background: rgba(10, 9, 29, 0.94); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 15px; overflow-y: auto; }
+    .box { background: linear-gradient(165deg, #231942, #120e29); padding: 18px; border-radius: 20px; width: 100%; max-width: 380px; border: 1.5px solid #38bdf8; box-shadow: 0 0 25px rgba(56, 189, 248, 0.35); position: relative; z-index: 55; }
+    h2 { margin: 0 0 12px 0; color: #facc15; text-align: center; font-size: 21px; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 9px; border-radius: 10px; border: 1px solid #4c1d95; background: #0c0a20; color: #fff; font-size: 14px; outline: none; }
+    button { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; margin-bottom: 8px; font-size: 14px; }
+    .btn-yellow { background: linear-gradient(135deg, #fde047, #eab308); color: #1e1b4b; }
+    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; }
+    .btn-whatsapp { background: #25D366; color: #052e16; }
+    .btn-vip { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1e1b4b; }
+    .btn-donate { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .pix-box { background: #0c0a20; border: 1px dashed #38bdf8; padding: 12px; border-radius: 12px; margin: 12px 0; word-break: break-all; font-size: 13px; color: #7dd3fc; }
+    .wait-timer-box { background: rgba(250, 204, 21, 0.12); border: 1px solid #facc15; color: #facc15; padding: 8px; border-radius: 10px; font-weight: bold; font-size: 15px; margin-bottom: 10px; }
+    .profile-card { background: #0c0a20; border: 1px solid #4c1d95; padding: 10px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    #top-bar { background: rgba(15, 12, 41, 0.9); padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; flex-shrink: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.25); }
+    #timer-pill { background: #16a34a; color: #fff; padding: 3px 10px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+    #timer-pill.urgent { background: #ef4444; }
+    #game-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px; min-height: 0; gap: 8px; }
+                

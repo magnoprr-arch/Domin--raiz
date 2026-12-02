@@ -308,4 +308,66 @@
     });
     socket.on('toast', m => { const e = document.getElementById('emoji-toast'); e.innerText = m; e.style.display = 'block'; setTimeout(() => e.style.display = 'none', 2500); });
     socket.on('errorMsg', m => alert(m));
+            function openVipModal() { document.getElementById('vip-modal').style.display = 'flex'; }
+    function activateVip() {
+      socket.emit('validateVip', document.getElementById('vip-code-input').value, v => {
+        if (v) { isVip = true; localStorage.setItem('domino_vip', 'true'); document.body.classList.add('vip-theme'); document.getElementById('vip-modal').style.display = 'none'; alert('VIP Ativado!'); }
+        else alert('Chave invalida!');
+      });
+    }
+    function createRoom() {
+      saveAccount(); playSoundEffect('tile');
+      socket.emit('createRoom', {
+        playerName: userProfile.name, insta: userProfile.insta, isVip,
+        gameMode: document.getElementById('game-mode').value,
+        passCost: document.getElementById('pass-cost').value,
+        startChips: parseInt(document.getElementById('start-chips').value) || 500
+      });
+    }
+    function joinRoom() {
+      const code = document.getElementById('join-code').value;
+      if (!code) return alert('Digite o codigo!');
+      saveAccount(); playSoundEffect('tile');
+      socket.emit('joinRoom', { roomCode: code, playerName: userProfile.name, insta: userProfile.insta, isVip });
+    }
+    function startGame() { socket.emit('startGame', { roomCode: currentRoom }); }
+    function shareWhatsApp() {
+      const link = window.location.origin + '/?sala=' + currentRoom;
+      window.location.href = 'https://whatsapp.com' + encodeURIComponent('Vem jogar Domino Raiz comigo! Sala ' + currentRoom + ': ' + link);
+    }
+    function copyRoomLink() {
+      navigator.clipboard.writeText(window.location.origin + '/?sala=' + currentRoom).then(() => alert('Link copiado!'));
+    }
+
+    socket.on('gameState', s => {
+      state = s; currentRoom = s.roomCode;
+      document.getElementById('lobby-screen').style.display = 'none';
+      if (!s.started && !s.roundEnded && s.board.length === 0) {
+        document.getElementById('wait-screen').style.display = 'flex';
+        document.getElementById('display-code').innerText = s.roomCode;
+        document.getElementById('player-list').innerHTML = s.players.map((p, i) => '<div style="margin-bottom:4px;">Assento ' + (i + 1) + ': <strong>' + p.name + '</strong></div>').join('');
+        document.getElementById('btn-start-game').style.display = s.mySeat === 0 ? 'block' : 'none';
+        return;
+      }
+      document.getElementById('wait-screen').style.display = 'none';
+      if (s.roundEnded) {
+        document.getElementById('round-modal').style.display = 'flex';
+        const meObj = s.players[s.mySeat];
+        if (userProfile) { userProfile.chips = meObj.chips; userProfile.wins = meObj.wins; localStorage.setItem('domino_profile', JSON.stringify(userProfile)); }
+        const banner = document.getElementById('end-banner');
+        if (s.roundSummary.includes(meObj.name)) {
+          banner.className = 'end-banner end-win';
+          banner.innerHTML = 'PARABENS, ' + meObj.name.toUpperCase() + '!<br><small>Voce venceu a rodada!</small>';
+          launchConfetti();
+        } else {
+          banner.className = 'end-banner end-lose';
+          banner.innerHTML = 'MAIS SORTE NA PROXIMA!<br><small>Tente na proxima rodada!</small>';
+        }
+        document.getElementById('round-desc').innerText = s.roundSummary;
+        document.getElementById('round-players').innerHTML = s.players.map((p, i) => '<div class="insta-row"><div><strong>' + p.name + '</strong><br><small>Vitorias: ' + p.wins + ' | Fichas: $' + p.chips + '</small></div>' + (p.insta ? '<a class="insta-link" href="https://instagram.com' + p.insta + '" target="_blank">@' + p.insta + '</a>' : '') + '</div>').join('');
+        document.getElementById('btn-next-round').style.display = s.mySeat === 0 ? 'block' : 'none';
+      } else document.getElementById('round-modal').style.display = 'none';
+      renderGame();
+    });
+        
                                                               

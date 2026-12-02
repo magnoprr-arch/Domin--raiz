@@ -72,6 +72,61 @@
     .confetti { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 60; animation: fall linear forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
   </style>
-</head>
+</head> <body>
+  <div id="emoji-toast"></div>
+  <div id="resenha-modal" class="screen" style="display:none;">
+    <div class="box">
+      <h2>💬 Resenha da Mesa</h2>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <button class="resenha-chip" style="text-align:center; font-size:18px;" onclick="sendResenha('😂')">😂</button>
+        <button class="resenha-chip" style="text-align:center; font-size:18px;" onclick="sendResenha('🔥')">🔥</button>
+        <button class="resenha-chip" style="text-align:center; font-size:18px;" onclick="sendResenha('😭')">😭</button>
+        <button class="resenha-chip" style="text-align:center; font-size:18px;" onclick="sendResenha('👀')">👀</button>
+      </div>
+      <button class="resenha-chip" onclick="sendResenha('💸 Passou? Paga o passe!')">💸 Passou? Paga o passe!</button>
+      <button class="resenha-chip" onclick="sendResenha('🔒 Tranca nao, covarde!')">🔒 Tranca nao, covarde!</button>
+      <button class="resenha-chip" onclick="sendResenha('💣 La vem chumbo pesado!')">💣 La vem chumbo pesado!</button>
+      <button class="resenha-chip" onclick="sendResenha('😴 Joga logo, ta dormindo?')">😴 Joga logo, ta dormindo?</button>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="custom-resenha" placeholder="Escreva sua resenha..." maxlength="45" style="margin-bottom:0;" />
+        <button class="btn-yellow" style="width:35%; margin-bottom:0;" onclick="sendCustomResenha()">Enviar</button>
+      </div>
+      <button style="background:#334155; color:#fff; margin-top:10px;" onclick="document.getElementById('resenha-modal').style.display='none'">Fechar</button>
+    </div>
+  </div>
+  <div id="lobby-screen" class="screen">
+    <div class="box">
+      <h2>Domino Raiz Online</h2>
+      <div id="saved-account-bar" class="profile-card" style="display:none;">
+        <div>
+          <strong id="acc-name" style="color:#fde047;"></strong><br>
+          <small id="acc-stats" style="color:#94a3b8;"></small>
+        </div>
+        <button style="width:auto; padding:6px 10px; margin:0; background:#1e1b4b; color:#fff; font-size:12px;" onclick="editAccount()">Editar</button>
+      </div>
+      <div id="account-inputs">
+        <input type="text" id="player-name" placeholder="Criar Conta: Seu Apelido" maxlength="12" />
+        <input type="text" id="player-insta" placeholder="Seu @instagram (opcional)" maxlength="25" />
+      </div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="join-code" placeholder="Codigo Sala" style="text-transform:uppercase;" maxlength="4" />
+        <button class="btn-blue" style="width:45%;" onclick="joinRoom()">Entrar</button>
+      </div>
+      <select id="game-mode">
+        <option value="pass_pay">Passe Paga + Batida</option>
+        <option value="only_win">Apenas Batida</option>
+      </select>
+      <div style="display:flex; gap:6px;">
+        <input type="number" id="pass-cost" value="10" />
+        <input type="number" id="start-chips" value="500" />
+      </div>
+      <button class="btn-yellow" onclick="createRoom()">Criar Sala (1m20s p/ Amigos)</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-vip" id="btn-open-vip" style="margin-bottom:0;" onclick="openVipModal()">👑 Seja VIP</button>
+        <button class="btn-donate" style="margin-bottom:0;" onclick="openDonateModal()">☕ Apoiar (Pix)</button>
+      </div>
+    </div>
+  </div>
+  
   
                 

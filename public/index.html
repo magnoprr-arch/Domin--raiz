@@ -487,73 +487,8 @@
         el.className = 'tile tile-board-tile ' + ori;
         el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
         el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
-        canvas.appendChild(el);
-      }
-    }
-
-    function renderGame() {
-      document.getElementById('top-code').innerText = state.roomCode;
-      document.getElementById('top-rule').innerText = state.config.gameMode === 'pass_pay' ? 'Passe Paga' : 'Batida';
-      document.getElementById('status').innerText = state.status;
-      const me = state.mySeat;
-      updateSeat('seat-me', me, true);
-      updateSeat('seat-right', (me + 1) % 4, false);
-      updateSeat('seat-top', (me + 2) % 4, false);
-      updateSeat('seat-left', (me + 3) % 4, false);
-      renderVerticalBoard();
-
-      const handEl = document.getElementById('hand'); handEl.innerHTML = '';
-      state.myHand.forEach((t, idx) => {
-        const div = document.createElement('div');
-        div.className = 'tile hand'; div.onclick = () => clickTile(idx);
-        div.innerHTML = drawHalf(t.a, false) + drawHalf(t.b, false);
-        handEl.appendChild(div);
-      });
-
-      if (state.started && state.currentTurn === me) {
-        const canPlay = state.myHand.some(t => {
-          if (!state.board.length) return true;
-          const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
-          return t.a === f.a || t.b === f.a || t.a === l.b || t.b === l.b;
-        });
-        document.getElementById('btn-pass').style.display = canPlay ? 'none' : 'block';
-      } else {
-        document.getElementById('btn-pass').style.display = 'none';
-        document.getElementById('side-btns').style.display = 'none';
-      }
-    }
-
-    function updateSeat(id, idx, me) {
-      const p = state.players[idx], el = document.getElementById(id);
-      if (!p || !el) return;
-      const defaultEmojis = ['😎', '🤠', '🧐', '🤖'];
-      const emoji = p.isVip ? '👑' : (p.avatar || defaultEmojis[idx] || '😎');
-      const vipTag = p.isVip ? ' <span style="color:#fde047;">[VIP]</span>' : '';
-
-      if (me) {
-        el.innerHTML = `<div class="me-avatar"><div class="me-avatar-in">${esc(emoji)}</div></div><div><div style="font-size:13px;font-weight:bold;">${esc(p.name)}${vipTag}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
-        return;
-      }
-      el.classList.toggle('active', state.started && state.currentTurn === idx);
-      el.innerHTML = `<div class="avatar-ring"><div class="avatar-inner">${esc(emoji)}</div><div class="tile-count-pill">${p.tileCount}</div></div><div class="player-tag"><div>${esc(p.name)}${vipTag}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
-    }
-
-    function clickTile(idx) {
-      if (!state.started || state.currentTurn !== state.mySeat) return;
-      const t = state.myHand[idx];
-      if (!state.board.length) return socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: 'left' });
-      const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
-      const fitL = t.a === f.a || t.b === f.a, fitR = t.a === l.b || t.b === l.b;
-      if (!fitL && !fitR) return;
-      if (fitL && fitR && f.a !== l.b) { selectedIdx = idx; document.getElementById('side-btns').style.display = 'flex'; }
-      else socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: fitL ? 'left' : 'right' });
-    }
-    function confirmSide(side) { document.getElementById('side-btns').style.display = 'none'; socket.emit('playTile', { roomCode: currentRoom, tileIndex: selectedIdx, side }); }
-    function passTurn() { socket.emit('passTurn', { roomCode: currentRoom }); }
-  </script>
-</body>
-</html>
-
+        canvas.appendCh
+        
         
     
   

@@ -1,4 +1,4 @@
-// ================= SERVER.JS - PARTE 1/2 =================
+// ================= PARTE A =================
 const express = require('express');
 const http = require('http');
 const https = require('https');
@@ -14,6 +14,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
 const pendingPayments = new Map();
+const MP_HOST = 'api.' + 'mercadopago.com';
 
 function mpRequest(method, endpoint, bodyData = null, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
@@ -26,7 +27,7 @@ function mpRequest(method, endpoint, bodyData = null, extraHeaders = {}) {
     if (payload) headers['Content-Length'] = Buffer.byteLength(payload);
 
     const options = {
-      hostname: '://mercadopago.com',
+      hostname: MP_HOST,
       port: 443,
       path: endpoint,
       method,
@@ -42,7 +43,8 @@ function mpRequest(method, endpoint, bodyData = null, extraHeaders = {}) {
           if (res.statusCode >= 200 && res.statusCode < 300) {
             resolve(parsed);
           } else {
-            reject(new Error(`MP API ${res.statusCode}: ${JSON.stringify(parsed)}`));
+            const msg = parsed?.message || parsed?.cause?.[0]?.description || `HTTP ${res.statusCode}`;
+            reject(new Error(msg));
           }
         } catch (err) {
           reject(new Error('Resposta inválida do Mercado Pago'));
@@ -56,7 +58,6 @@ function mpRequest(method, endpoint, bodyData = null, extraHeaders = {}) {
   });
 }
 
-// Webhook Mercado Pago
 app.post('/webhook/mercadopago', async (req, res) => {
   res.sendStatus(200);
   try {
@@ -70,7 +71,7 @@ app.post('/webhook/mercadopago', async (req, res) => {
         if (order) {
           io.to(order.socketId).emit('pixApproved', {
             paymentId: String(paymentId),
-            fichas: order.fichas
+            chips: order.chips
           });
           pendingPayments.delete(String(paymentId));
         }
@@ -81,10 +82,14 @@ app.post('/webhook/mercadopago', async (req, res) => {
   }
 });
 
-// Motor do Dominó
 const rooms = new Map();
-const BOT_NAMES = ['Zé do Bar', 'Mestre Bimba', 'Dona Benta', 'Chico Bento', 'Tião Carreiro'];
-const BOT_AVATARS = ['🤠', '🧐', '🦊', '🦁', '👑'];
+const BOT_PROFILES = [
+  { name: 'Zé do Bar', insta: 'zedobar.oficial', avatar: '🤠', isVip: false },
+  { name: 'Mestre Bimba', insta: 'mestrebimba', avatar: '🧐', isVip: true },
+  { name: 'Dona Benta', insta: '', avatar: '🦊', isVip: false },
+  { name: 'Tião Carreiro', insta: 'tiaoraiz', avatar: '🦁', isVip: true },
+  { name: 'Rei da Mesa', insta: 'reidodominio', avatar: '👑', isVip: true }
+];
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -96,7 +101,7 @@ function generateRoomCode() {
 function createDeck() {
   const deck = [];
   for (let i = 0; i <= 6; i++) {
-    for (let j = i; j <= 6; j++) deck.push([i, j]);
+    for (let j = i; j <= 6; j++) deck.push({ a: i, b: j });
   }
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -105,99 +110,62 @@ function createDeck() {
   return deck;
 }
 
-function canPlayPiece(piece, leftEnd, rightEnd, boardEmpty) {
-  if (boardEmpty) return true;
-  return piece[0] === leftEnd || piece[1] === leftEnd ||
-         piece[0] === rightEnd || piece[1] === rightEnd;
-}
-
-function getPlayableSides(piece, leftEnd, rightEnd, boardEmpty) {
-  if (boardEmpty) return ['left'];
-  const sides = [];
-  if (piece[0] === leftEnd || piece[1] === leftEnd) sides.push('left');
-  if (piece[0] === rightEnd || piece[1] === rightEnd) sides.push('right');
-  return sides;
+function canPlayTile(tile, board) {
+  if (!board || board.length === 0) return true;
+  const leftEnd = board[0].a;
+  const rightEnd = board[board.length - 1].b;
+  return tile.a === leftEnd || tile.b === leftEnd || tile.a === rightEnd || tile.b === rightEnd;
 }
 
 function countHandPoints(hand) {
-  return hand.reduce((total, [a, b]) => total + a + b, 0);
+  return hand.reduce((sum, t) => sum + t.a + t.b, 0);
 }
 
-function findStartingPlayer(players) {
+function findStartingSeat(players) {
   for (let d = 6; d >= 0; d--) {
-    const idx = players.findIndex(p => p.hand.some(([a, b]) => a === d && b === d));
+    const idx = players.findIndex(p => p.hand.some(t => t.a === d && t.b === d));
     if (idx !== -1) return idx;
   }
   return 0;
 }
 
-function broadcastRoomState(room) {
+function broadcastState(room) {
   if (!room) return;
-  room.players.forEach((player, idx) => {
+  room.players.forEach((player, seatIdx) => {
     if (player.isBot) return;
-    const sanitizedPlayers = room.players.map((p, pIdx) => ({
+
+    const publicPlayers = room.players.map(p => ({
       id: p.id,
       name: p.name,
-      avatar: p.avatar,
-      isBot: p.isBot,
-      handCount: p.hand.length,
-      hand: pIdx === idx ? p.hand : []
+      insta: p.insta || '',
+      avatar: p.avatar || '😎',
+      isVip: !!p.isVip,
+      chips: p.chips,
+      wins: p.wins,
+      tileCount: p.hand.length
     }));
 
-    io.to(player.id).emit('roomState', {
-      code: room.code,
-      status: room.status,
-      mode: room.mode,
-      passValue: room.passValue,
+    io.to(player.id).emit('state', {
+      roomCode: room.code,
+      started: room.started,
+      roundEnded: room.roundEnded,
+      currentTurn: room.currentTurn,
+      mySeat: seatIdx,
+      myHand: player.hand,
       board: room.board,
-      leftEnd: room.leftEnd,
-      rightEnd: room.rightEnd,
-      turnIndex: room.turnIndex,
-      myIndex: idx,
-      players: sanitizedPlayers,
-      lastAction: room.lastAction || ''
+      centerIdx: room.centerIdx,
+      players: publicPlayers,
+      config: room.config,
+      waitDeadline: room.waitDeadline,
+      turnDeadline: room.turnDeadline,
+      status: room.status,
+      roundSummary: room.roundSummary || ''
     });
   });
 }
 
-function clearRoomTimers(room) {
+function clearTimers(room) {
+  if (room.waitTimer) clearTimeout(room.waitTimer);
   if (room.turnTimer) clearTimeout(room.turnTimer);
-  if (room.botLobbyTimer) clearTimeout(room.botLobbyTimer);
-  if (room.botMoveTimer) clearTimeout(room.botMoveTimer);
-}
-
-function fillRoomWithBots(room) {
-  if (!room || room.status !== 'waiting') return;
-  let botIdx = 0;
-  while (room.players.length < 4) {
-    room.players.push({
-      id: `bot_${room.code}_${room.players.length}_${Date.now()}`,
-      name: BOT_NAMES[botIdx % BOT_NAMES.length],
-      avatar: BOT_AVATARS[botIdx % BOT_AVATARS.length],
-      isBot: true,
-      hand: []
-    });
-    botIdx++;
-  }
-  startMatch(room);
-}
-
-function startMatch(room) {
-  clearRoomTimers(room);
-  room.status = 'playing';
-  room.board = [];
-  room.leftEnd = null;
-  room.rightEnd = null;
-  room.consecutivePasses = 0;
-
-  const deck = createDeck();
-  room.players.forEach((p, idx) => {
-    p.hand = deck.slice(idx * 7, (idx + 1) * 7);
-  });
-
-  room.turnIndex = findStartingPlayer(room.players);
-  room.lastAction = `${room.players[room.turnIndex].name} começa a rodada!`;
-
-  broadcastRoomState(room);
-  scheduleNextTurn(room);
+  if (room.botTimer) clearTimeout(room.botTimer);
 }

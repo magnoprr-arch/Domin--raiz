@@ -1,2 +1,77 @@
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dominó Raiz Online</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; height: 100dvh; display: flex; flex-direction: column; }
+    .screen { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .box { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    h2 { margin: 0 0 14px; text-align: center; color: #fde047; font-size: 22px; }
+    input, select, button { width: 100%; padding: 11px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; outline: none; }
+    button { border: none; font-weight: bold; cursor: pointer; transition: transform 0.1s; }
+    button:active { transform: scale(0.97); }
+    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; }
+    .btn-yellow { background: linear-gradient(135deg, #fde047, #eab308); color: #1e1b4b; }
+    .btn-vip { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1e1b4b; }
+    .btn-donate { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .btn-whatsapp { background: #25d366; color: #052e16; }
+    .profile-card { background: #0f172a; border: 1px solid #475569; padding: 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .pix-box { background: #0f172a; border: 1px dashed #38bdf8; padding: 12px; border-radius: 12px; margin: 12px 0; }
+    .wait-timer-box { background: rgba(250, 204, 21, 0.12); border: 1px solid #facc15; padding: 10px; border-radius: 12px; margin-bottom: 12px; color: #fde047; font-weight: bold; }
+    .avatar-picker { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .avatar-opt { width: 42px; height: 42px; font-size: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #0f172a; border: 2px solid #334155; cursor: pointer; }
+    .avatar-opt.selected { border-color: #fde047; background: rgba(253, 224, 71, 0.15); transform: scale(1.1); }
+    #top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid #334155; font-size: 13px; }
+    .timer-pill { background: #16a34a; color: #fff; padding: 4px 12px; border-radius: 20px; font-weight: bold; }
+    .timer-pill.urgent { background: #ef4444; animation: pulse 0.6s infinite alternate; }
+    #game-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; overflow: hidden; }
+    #board-box { flex: 1; width: 100%; background: radial-gradient(circle, #15803d 0%, #065f46 100%); border: 3px solid #78350f; border-radius: 18px; position: relative; overflow: hidden; box-shadow: inset 0 0 25px rgba(0,0,0,0.6); }
+    .vip-theme #board-box { border-color: #facc15; }
+    .player-badge { position: absolute; z-index: 25; display: flex; flex-direction: column; align-items: center; }
+    .avatar-ring { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #fde047, #f59e0b); padding: 2px; position: relative; transition: transform 0.2s; }
+    .player-badge.active .avatar-ring { box-shadow: 0 0 15px #fde047, 0 0 25px #38bdf8; transform: scale(1.12); }
+    .avatar-inner { width: 100%; height: 100%; border-radius: 50%; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .tile-count-pill { position: absolute; top: -4px; right: -8px; background: #2563eb; color: #fff; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 10px; border: 1px solid #fff; }
+    .player-tag { background: rgba(15, 23, 42, 0.88); border: 1px solid #475569; border-radius: 10px; padding: 2px 8px; font-size: 11px; margin-top: 3px; text-align: center; white-space: nowrap; }
+    .player-coins { color: #fde047; font-weight: bold; font-size: 10px; }
+    .seat-top { top: 6px; left: 50%; transform: translateX(-50%); }
+    .seat-left { top: 50%; left: 6px; transform: translateY(-50%); }
+    .seat-right { top: 50%; right: 6px; transform: translateY(-50%); }
+    #status { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.75); padding: 4px 12px; border-radius: 12px; font-size: 12px; z-index: 20; white-space: nowrap; }
+    #board-canvas { position: relative; width: 100%; height: 100%; }
+    .tile { background: linear-gradient(145deg, #ffffff, #e2e8f0); border-radius: 6px; border: 1.5px solid #64748b; display: flex; box-shadow: 1px 2px 4px rgba(0,0,0,0.4); position: relative; }
+    .tile::after { content: ''; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; background: #94a3b8; border-radius: 50%; transform: translate(-50%, -50%); }
+    .tile-board-tile { position: absolute; transition: all 0.2s ease; }
+    .tile.horiz { flex-direction: row; }
+    .tile.horiz .half:first-child { border-right: 1.5px solid #94a3b8; }
+    .tile.vert { flex-direction: column; }
+    .tile.vert .half:first-child { border-bottom: 1.5px solid #94a3b8; }
+    #hand-area { background: rgba(15, 23, 42, 0.94); padding: 8px; border-radius: 16px; margin-top: 6px; border: 1px solid #334155; }
+    #hand { display: flex; gap: 5px; justify-content: center; flex-wrap: nowrap; overflow-x: auto; padding: 6px 0; min-height: 92px; }
+    .tile.hand { flex: 0 0 44px; height: 80px; flex-direction: column; cursor: pointer; transition: transform 0.15s; }
+    .tile.hand:active { transform: translateY(-8px); border-color: #fde047; }
+    .tile.hand .half:first-child { border-bottom: 1.5px solid #94a3b8; }
+    .half { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 3px; place-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .c-1 { background: #dc2626; } .c-2 { background: #16a34a; } .c-3 { background: #2563eb; } .c-4 { background: #ea580c; } .c-5 { background: #9333ea; } .c-6 { background: #1e293b; }
+    #seat-me-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .me-profile { display: flex; align-items: center; gap: 8px; }
+    .me-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #fde047, #f59e0b); padding: 2px; }
+    .me-avatar-in { width: 100%; height: 100%; border-radius: 50%; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    #emoji-toast { position: fixed; top: 32%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.92); border: 2px solid #fde047; color: #fff; padding: 10px 18px; border-radius: 20px; font-weight: bold; font-size: 16px; z-index: 80; display: none; text-align: center; }
+    .resenha-chip { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 10px; border-radius: 10px; font-size: 13px; text-align: left; }
+    .insta-row { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 8px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+    .insta-link { background: #e1306c; color: #fff; text-decoration: none; padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; }
+    .end-banner { text-align: center; padding: 12px; border-radius: 12px; margin-bottom: 10px; font-size: 18px; }
+    .end-win { background: linear-gradient(135deg, #fde047, #eab308); color: #1e1b4b; font-weight: bold; }
+    .end-lose { background: #0f172a; color: #f8fafc; font-weight: bold; border: 1px solid #334155; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+  </style>
+</head>
+        
         

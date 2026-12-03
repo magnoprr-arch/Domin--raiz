@@ -384,4 +384,245 @@ function endRound(room, winnerIndex, reason) {
     summary
   });
 }
+// ================= PARTE 4/4: SOCKET.IO (PIX, SALAS, RESENHA) & SERVER =================
+io.on('connection', (socket) => {
+  // 1. Geração de cobrança Pix no Mercado Pago via HTTPS nativo
+  socket.on('createPixOrder', async (data) => {
+    try {
+      if (!MP_ACCESS_TOKEN) {
+        return socket.emit('pixError', { message: 'Token do Mercado Pago não configurado no servidor.' });
+      }
+
+      const amount = Number(data?.amount || data?.price || 5);
+      const fichas = Number(data?.fichas || data?.chips || 500);
+      const email = data?.email || 'jogador@dominoraiz.com.br';
+      const idempotencyKey = `pix_${socket.id}_${Date.now()}`;
+
+      // Monta notification_url automaticamente usando a URL do Render
+      const baseUrl = process.env.RENDER_EXTERNAL_URL || 'https://onrender.com';
+
+      const paymentBody = {
+        transaction_amount: amount,
+        description: `Pacote ${fichas} Fichas - Dominó Raiz Online`,
+        payment_method_id: 'pix',
+        notification_url: `${baseUrl}/webhook/mercadopago`,
+        payer: {
+          email: email,
+          first_name: 'Jogador',
+          last_name: 'DominoRaiz'
+        }
+      };
+
+      const result = await mpRequest('POST', '/v1/payments', paymentBody, {
+        'X-Idempotency-Key': idempotencyKey
+      });
+
+      const txData = result?.point_of_interaction?.transaction_data;
+      if (result?.id && txData?.qr_code) {
+        pendingPayments.set(String(result.id), {
+          socketId: socket.id,
+          fichas: fichas,
+          amount: amount
+        });
+
+        socket.emit('pixCreated', {
+          paymentId: String(result.id),
+          qrCode: txData.qr_code,
+          qrCodeBase64: txData.qr_code_base64 || '',
+          fichas: fichas,
+          amount: amount
+        });
+      } else {
+        socket.emit('pixError', { message: 'Resposta inesperada ao gerar QR Code Pix.' });
+      }
+    } catch (err) {
+      console.error('Erro ao criar Pix:', err.message);
+      socket.emit('pixError', { message: 'Falha ao gerar Pix no Mercado Pago. Tente novamente.' });
+    }
+  });
+
+  // 2. Criar Sala
+  socket.on('createRoom', (data) => {
+    const code = generateRoomCode();
+    const player = {
+      id: socket.id,
+      name: (data?.name || 'Jogador').slice(0, 18),
+      avatar: data?.avatar || '😎',
+      isBot: false,
+      hand: []
+    };
+
+    const room = {
+      code,
+      status: 'waiting',
+      mode: data?.mode || 'passe_paga',
+      passValue: Number(data?.passValue || 10),
+      players: [player],
+      board: [],
+      leftEnd: null,
+      rightEnd: null,
+      turnIndex: 0,
+      consecutivePasses: 0,
+      lastAction: 'Aguardando jogadores...',
+      turnTimer: null,
+      botLobbyTimer: null,
+      botMoveTimer: null
+    };
+
+    // Completa com bots automaticamente após 1m20s (80 segundos)
+    room.botLobbyTimer = setTimeout(() => {
+      if (rooms.has(code) && room.status === 'waiting') {
+        fillRoomWithBots(room);
+      }
+    }, 80000);
+
+    rooms.set(code, room);
+    socket.join(code);
+    socket.data.roomCode = code;
+
+    socket.emit('roomCreated', { code });
+    broadcastRoomState(room);
+  });
+
+  // 3. Entrar em Sala Existente (ou Fila Rápida)
+  socket.on('joinRoom', (data) => {
+    let code = (data?.code || '').toUpperCase().trim();
+    let room = code ? rooms.get(code) : null;
+
+    // Se não informou código, busca primeira sala aberta
+    if (!code) {
+      for (const r of rooms.values()) {
+        if (r.status === 'waiting' && r.players.length < 4) {
+          room = r;
+          code = r.code;
+          break;
+        }
+      }
+    }
+
+    if (!room) {
+      return socket.emit('roomError', { message: 'Sala não encontrada ou já encerrada.' });
+    }
+    if (room.status !== 'waiting' || room.players.length >= 4) {
+      return socket.emit('roomError', { message: 'Esta sala já está cheia ou em andamento.' });
+    }
+
+    room.players.push({
+      id: socket.id,
+      name: (data?.name || 'Jogador').slice(0, 18),
+      avatar: data?.avatar || '🤠',
+      isBot: false,
+      hand: []
+    });
+
+    socket.join(code);
+    socket.data.roomCode = code;
+
+    if (room.players.length === 4) {
+      startMatch(room);
+    } else {
+      room.lastAction = `${data?.name || 'Novo jogador'} entrou na mesa!`;
+      broadcastRoomState(room);
+    }
+  });
+
+  // 4. Iniciar Agora completando com Bots
+  socket.on('startWithBots', () => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (room && room.status === 'waiting') {
+      fillRoomWithBots(room);
+    }
+  });
+
+  // 5. Jogar Peça
+  socket.on('playPiece', (data) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || room.status !== 'playing') return;
+
+    const playerIndex = room.players.findIndex(p => p.id === socket.id);
+    if (playerIndex === -1) return;
+
+    const pieceIndex = Number(data?.pieceIndex);
+    const side = data?.side || 'left';
+    executePlay(room, playerIndex, pieceIndex, side);
+  });
+
+  // 6. Passar a Vez
+  socket.on('passTurn', () => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || room.status !== 'playing') return;
+
+    const playerIndex = room.players.findIndex(p => p.id === socket.id);
+    if (playerIndex !== -1) {
+      executePass(room, playerIndex);
+    }
+  });
+
+  // 7. Próxima Rodada
+  socket.on('nextRound', () => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (room && room.status === 'ended') {
+      startMatch(room);
+    }
+  });
+
+  // 8. Resenha da Mesa (Emojis e Frases Prontas)
+  socket.on('emojiBlast', (data) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+
+    const sender = room.players.find(p => p.id === socket.id);
+    io.to(code).emit('emojiBlast', {
+      senderId: socket.id,
+      senderName: sender?.name || 'Jogador',
+      emoji: data?.emoji || '',
+      text: data?.text || ''
+    });
+  });
+
+  // 9. Desconexão (substitui humano por bot se a partida estiver rolando)
+  socket.on('disconnect', () => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+
+    const idx = room.players.findIndex(p => p.id === socket.id);
+    if (idx === -1) return;
+
+    const hasOtherHumans = room.players.some((p, i) => i !== idx && !p.isBot);
+    if (!hasOtherHumans) {
+      clearRoomTimers(room);
+      rooms.delete(code);
+      return;
+    }
+
+    if (room.status === 'waiting') {
+      room.players.splice(idx, 1);
+      broadcastRoomState(room);
+    } else if (room.status === 'playing') {
+      const oldName = room.players[idx].name;
+      room.players[idx].isBot = true;
+      room.players[idx].name = `${oldName} (Bot)`;
+      room.lastAction = `${oldName} saiu e um Bot assumiu a mesa.`;
+      broadcastRoomState(room);
+
+      if (room.turnIndex === idx) {
+        scheduleNextTurn(room);
+      }
+    }
+  });
+});
+
+// Rota de saúde para manter o Render ativo
+app.get('/health', (req, res) => res.status(200).send('OK'));
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Dominó Raiz Online rodando na porta ${PORT}`);
+});
 

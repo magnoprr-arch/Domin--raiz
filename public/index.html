@@ -319,88 +319,7 @@
     function copyDynamicPix() {
       navigator.clipboard.writeText(document.getElementById('pix-copy-code').value).then(() => alert('Código Pix Copia e Cola copiado!'));
     }
-
-    function openResenha() { document.getElementById('resenha-modal').style.display = 'flex'; }
-    function sendResenha(msg) { socket.emit('quickEmoji', { roomCode: currentRoom, emoji: msg }); document.getElementById('resenha-modal').style.display = 'none'; }
-    function sendCustomResenha() { const inp = document.getElementById('custom-resenha'); if (!inp.value.trim()) return; sendResenha(inp.value.trim()); inp.value = ''; }
-
-    function openVipModal() { document.getElementById('vip-modal').style.display = 'flex'; }
-    function activateVip() {
-      const code = document.getElementById('vip-code-input').value.trim().toUpperCase();
-      if (code === 'DOMO2026' || code === 'VIPRAIZ') {
-        localStorage.setItem('domino_vip', 'true'); isVip = true; document.body.classList.add('vip-theme');
-        document.getElementById('vip-modal').style.display = 'none'; alert('Passe VIP ativado!');
-      } else alert('Chave VIP inválida.');
-    }
-
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('sala')) document.getElementById('join-code').value = urlParams.get('sala').toUpperCase();
-
-    const PIPS_VERT = { 0: '', 1: '5', 2: '19', 3: '159', 4: '1379', 5: '13579', 6: '134679' };
-    const PIPS_HORIZ = { 0: '', 1: '5', 2: '37', 3: '357', 4: '1379', 5: '13579', 6: '123789' };
-
-    setInterval(() => {
-      const waitBox = document.getElementById('wait-timer-display');
-      if (state && !state.started && state.waitDeadline && waitBox) {
-        const rem = Math.max(0, Math.ceil((state.waitDeadline - Date.now()) / 1000));
-        waitBox.innerText = 'Bots entram em: ' + String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0');
-      }
-      const pill = document.getElementById('timer-pill');
-      if (!state || !state.started || !state.turnDeadline) { pill.innerText = '--'; pill.classList.remove('urgent'); return; }
-      const left = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
-      pill.innerText = left + 's'; pill.classList.toggle('urgent', left <= 10);
-    }, 250);
-
-    function drawHalf(n, isHoriz) {
-      let c = '', a = (isHoriz ? PIPS_HORIZ[n] : PIPS_VERT[n]) || '';
-      for (let i = 1; i <= 9; i++) c += a.includes(String(i)) ? `<span class="dot c-${n}"></span>` : '<span></span>';
-      return `<div class="half">${c}</div>`;
-    }
-
-    function playSoundEffect(type) {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.connect(gain); gain.connect(ctx.destination);
-        if (type === 'tile') {
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(220, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.08);
-          gain.gain.setValueAtTime(0.6, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.09);
-        } else if (type === 'win') {
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, ctx.currentTime);
-          osc.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
-          gain.gain.setValueAtTime(0.3, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.45);
-        }
-      } catch (e) {}
-    }
-
-    function createRoom() {
-      saveAccount();
-      const passCost = Math.max(5, parseInt(document.getElementById('pass-cost').value) || 10);
-      if (userProfile.chips <= 0 || userProfile.chips < passCost) {
-        document.getElementById('btn-recharge').style.display = 'block';
-        openShopModal(); return;
-      }
-      playSoundEffect('tile');
-      socket.emit('createRoom', {
-        playerName: userProfile.name, insta: userProfile.insta, avatar: userProfile.avatar, isVip,
-        gameMode: document.getElementById('game-mode').value, passCost, startChips: userProfile.chips
-      });
-    }
-
-    function joinRoom() {
-      const code = document.getElementById('join-code').value.trim().toUpperCase();
-      if (!code) return alert('Digite o código!');
-      saveAccount();
-      if (userProfile.chips <= 0) { document.getElementById('btn-recharge').style.display = 'block'; openShopModal(); return; }
-      playSoundEffect('tile');
-      socket.emit('joinRoom', { roomCode: code, playerName: userProfile.name, insta: userProfile.insta, avatar: userProfile.avatar, isVip, startChips: userProfile.chips });
-    }
-
-    function startGame() { socket.emit('startGame', { roomCode: currentRoom }); }
-    function shareWhatsApp() { const link = window.location.origin + '/?sala=' + currentRoom; window.location.href = 'https://whatsapp.com' + encodeURIComponent('Vem jogar Dominó Raiz comigo! Sala: ' + currentRoom + ' ' + link); }
-    function copyRoomLink() { navigator.clipboard.writeText(window.location.origin + '/?sala=' + currentRoom).then(() => alert('Link copiado!')); }
-            document.getElementById('resenha-modal').style.zIndex = '999';
+          document.getElementById('resenha-modal').style.zIndex = '999';
     document.getElementById('emoji-toast').style.zIndex = '1000';
 
     function showToast(from, msg) {
@@ -417,9 +336,7 @@
       document.getElementById('resenha-modal').style.display = 'none';
     }
 
-    socket.on('emojiBlast', d => {
-      showToast(d.from, d.emoji);
-    });
+    socket.on('emojiBlast', d => { showToast(d.from, d.emoji); });
 
     socket.on('gameState', s => {
       state = s; currentRoom = s.roomCode;
@@ -449,26 +366,28 @@
       renderGame();
     });
 
-    function styleBoardTile(el) {
+    function styleBoardTile(el, isEdge) {
       el.querySelectorAll('.half').forEach(h => h.style.padding = '2px');
       el.querySelectorAll('.dot').forEach(d => { d.style.width = '4.5px'; d.style.height = '4.5px'; });
+      if (isEdge) { el.style.borderColor = '#fde047'; el.style.boxShadow = '0 0 10px rgba(253, 224, 71, 0.85)'; }
     }
 
     function renderVerticalBoard() {
       const canvas = document.getElementById('board-canvas'); canvas.innerHTML = '';
       if (!state.board || !state.board.length) return;
       const box = document.getElementById('board-box'), boxW = box.clientWidth, boxH = box.clientHeight;
-      const L = 46, S = 23, gap = 2;
+      const L = 44, S = 22, gap = 2;
       const centerIdx = state.centerIndex || 0, centerTile = state.board[centerIdx];
       const cDbl = centerTile.a === centerTile.b, cw = cDbl ? L : S, ch = cDbl ? S : L;
-      const startX = Math.floor(boxW / 2), startY = Math.floor(boxH / 2) + 8;
+      const startX = Math.floor(boxW / 2), startY = Math.floor(boxH / 2) + 12;
 
       const cEl = document.createElement('div');
       cEl.className = 'tile tile-board-tile ' + (cDbl ? 'horiz' : 'vert');
       cEl.style.cssText = `width:${cw}px;height:${ch}px;left:${startX - Math.floor(cw / 2)}px;top:${startY - Math.floor(ch / 2)}px;`;
       cEl.innerHTML = drawHalf(centerTile.a, cDbl) + drawHalf(centerTile.b, cDbl);
-      styleBoardTile(cEl); canvas.appendChild(cEl);
+      styleBoardTile(cEl, state.board.length === 1); canvas.appendChild(cEl);
 
+      // PONTA DE BAIXO (desce -> dobra encostada para direita -> sobe)
       let bx = startX, by = startY + Math.floor(ch / 2) + gap, bDir = 'down';
       for (let i = centerIdx + 1; i < state.board.length; i++) {
         const t = state.board[i], dbl = t.a === t.b;
@@ -476,17 +395,32 @@
         if (bDir === 'down') {
           w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.a; v2 = t.b;
           x = bx - Math.floor(w / 2); y = by; by += h + gap;
-          if (by + L > boxH - 16 && i < state.board.length - 1) { bDir = 'right'; bx = startX + Math.floor(L / 2) + gap; by = y + h - S; }
+          if (by + L > boxH - 16 && i < state.board.length - 1) {
+            bDir = 'right';
+            bx = x + w + gap;
+            by = y + h - S;
+          }
         } else if (bDir === 'right') {
           w = L; h = S; ori = 'horiz'; v1 = t.a; v2 = t.b; x = bx; y = by; bx += w + gap;
-          if (bx + L > boxW - 92 && i < state.board.length - 1) { bDir = 'up'; bx = x + w - Math.floor(S / 2); by = y - gap; }
+          if (bx + L > boxW - 88 && i < state.board.length - 1) {
+            bDir = 'up';
+            bx = x + w - Math.floor(S / 2);
+            by = y - gap;
+          }
         } else if (bDir === 'up') {
           w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.b; v2 = t.a;
           by -= h; x = bx - Math.floor(w / 2); y = by; by -= gap;
-          if (by - L < 100 && i < state.board.length - 1) { bDir = 'leftTop'; bx = x - gap; }
+          if (by - L < 118 && i < state.board.length - 1) { bDir = 'leftTop'; bx = x - gap; }
+        } else {
+          w = L; h = S; ori = 'horiz'; v1 = t.b; v2 = t.a; bx -= w; x = bx; y = by; bx -= gap;
+        }
+        const el = document.createElement('div');
+        el.className = 'tile tile-board-tile ' + ori;
+        el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
+        el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
+        styleBoardTile(el, i === state.board.length - 1); canvas.appendChild(el);
+      }
 
 
-        
     
-  
-    
+                

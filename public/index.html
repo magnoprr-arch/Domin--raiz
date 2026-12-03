@@ -569,6 +569,107 @@
         el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
         canvas.appendChild(el);
           }
+            let tx = startX, ty = startY - Math.floor(ch / 2) - gap, tDir = 'up';
+      for (let i = centerIdx - 1; i >= 0; i--) {
+        const t = state.board[i], dbl = t.a === t.b;
+        let w, h, ori, v1, v2, x, y;
+        if (tDir === 'up') {
+          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.a; v2 = t.b;
+          ty -= h; x = tx - Math.floor(w / 2); y = ty; ty -= gap;
+          if (ty - L < 88 && i > 0) { tDir = 'left'; tx = startX - Math.floor(L / 2) - gap; ty = y; }
+        } else if (tDir === 'left') {
+          w = L; h = S; ori = 'horiz'; v1 = t.a; v2 = t.b; tx -= w; x = tx; y = ty; tx -= gap;
+          if (tx - L < 58 && i > 0) { tDir = 'down'; tx = x + Math.floor(S / 2); ty = y + h + gap; }
+        } else if (tDir === 'down') {
+          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.b; v2 = t.a;
+          x = tx - Math.floor(w / 2); y = ty; ty += h + gap;
+          if (ty + L > boxH - 18 && i > 0) { tDir = 'rightBot'; tx = x + w + gap; }
+        } else {
+          w = L; h = S; ori = 'horiz'; v1 = t.b; v2 = t.a; x = tx; y = ty - h; tx += w + gap;
+        }
+        const el = document.createElement('div');
+        el.className = 'tile tile-board-tile ' + ori;
+        el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
+        el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
+        canvas.appendChild(el);
+      }
+    }
+
+    function renderGame() {
+      document.getElementById('top-code').innerText = state.roomCode;
+      document.getElementById('top-rule').innerText = state.config.gameMode === 'pass_pay' ? 'Passe Paga' : 'Batida';
+      const statusEl = document.getElementById('status');
+      statusEl.innerText = state.status || '';
+      statusEl.style.display = (state.started && !state.roundEnded) ? 'none' : 'block';
+
+      const me = state.mySeat;
+      updateSeat('seat-me', me, true);
+      updateSeat('seat-right', (me + 1) % 4, false);
+      updateSeat('seat-top', (me + 2) % 4, false);
+      updateSeat('seat-left', (me + 3) % 4, false);
+      renderVerticalBoard();
+
+      const handEl = document.getElementById('hand'); handEl.innerHTML = '';
+      state.myHand.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = 'tile hand'; div.onclick = () => clickTile(idx);
+        div.innerHTML = drawHalf(t.a, false) + drawHalf(t.b, false);
+        handEl.appendChild(div);
+      });
+
+      if (state.started && state.currentTurn === me) {
+        const canPlay = state.myHand.some(t => {
+          if (!state.board.length) return true;
+          const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
+          return t.a === f.a || t.b === f.a || t.a === l.b || t.b === l.b;
+        });
+        document.getElementById('btn-pass').style.display = canPlay ? 'none' : 'block';
+      } else {
+        document.getElementById('btn-pass').style.display = 'none';
+        document.getElementById('side-btns').style.display = 'none';
+      }
+    }
+
+    function updateSeat(id, idx, me) {
+      const p = state.players[idx], el = document.getElementById(id);
+      if (!p || !el) return;
+      const defaultEmojis = ['😎', '🤠', '🧐', '🤖'];
+      const emoji = p.isVip ? '👑' : (p.avatar || defaultEmojis[idx] || '😎');
+      const vipTag = p.isVip ? ' <span style="color:#fde047;">[VIP]</span>' : '';
+      const isThinking = state.started && !state.roundEnded && state.currentTurn === idx;
+      const count = p.tileCount ?? p.handCount ?? (Array.isArray(p.hand) ? p.hand.length : '');
+
+      if (me) {
+        const myTurnBadge = isThinking ? ' <span style="background:#fde047;color:#1e1b4b;padding:1px 6px;border-radius:8px;font-size:10px;margin-left:4px;">SUA VEZ</span>' : '';
+        el.innerHTML = `<div class="me-avatar"><div class="me-avatar-in">${esc(emoji)}</div></div><div><div style="font-size:13px;font-weight:bold;">${esc(p.name)}${vipTag}${myTurnBadge}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
+        return;
+      }
+
+      el.classList.toggle('active', isThinking);
+      const thinkBubble = isThinking
+        ? `<div style="background:#fde047;color:#1e1b4b;font-size:10px;font-weight:bold;padding:2px 7px;border-radius:10px;margin-bottom:3px;box-shadow:0 2px 6px rgba(0,0,0,0.5);">Pensando...</div>`
+        : '';
+      const countPill = count !== '' ? `<div class="tile-count-pill">${count}</div>` : '';
+
+      el.innerHTML = `${thinkBubble}<div class="avatar-ring"><div class="avatar-inner">${esc(emoji)}</div>${countPill}</div><div class="player-tag"><div>${esc(p.name)}${vipTag}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
+    }
+
+    function clickTile(idx) {
+      if (!state.started || state.currentTurn !== state.mySeat) return;
+      const t = state.myHand[idx];
+      if (!state.board.length) return socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: 'left' });
+      const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
+      const fitL = t.a === f.a || t.b === f.a, fitR = t.a === l.b || t.b === l.b;
+      if (!fitL && !fitR) return;
+      if (fitL && fitR && f.a !== l.b) { selectedIdx = idx; document.getElementById('side-btns').style.display = 'flex'; }
+      else socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: fitL ? 'left' : 'right' });
+    }
+    function confirmSide(side) { document.getElementById('side-btns').style.display = 'none'; socket.emit('playTile', { roomCode: currentRoom, tileIndex: selectedIdx, side }); }
+    function passTurn() { socket.emit('passTurn', { roomCode: currentRoom }); }
+  </script>
+</body>
+</html>
+
       
         
     

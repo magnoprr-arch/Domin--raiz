@@ -234,7 +234,88 @@
       </div>
     </div>
   </div>
-    
+      <script>
+    const socket = io();
+    let currentRoom = '', state = null, selectedIdx = null;
+    let isVip = localStorage.getItem('domino_vip') === 'true';
+    if (isVip) document.body.classList.add('vip-theme');
+
+    let userProfile = JSON.parse(localStorage.getItem('domino_profile') || 'null');
+    let chosenAvatar = (userProfile && userProfile.avatar) ? userProfile.avatar : '😎';
+
+    function esc(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
+
+    function selectAvatar(el) {
+      document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('selected'));
+      el.classList.add('selected'); chosenAvatar = el.dataset.emoji;
+    }
+
+    function loadSavedAccount() {
+      if (userProfile && userProfile.name) {
+        if (typeof userProfile.chips !== 'number' || userProfile.chips > 999999) userProfile.chips = 500;
+        document.getElementById('player-name').value = userProfile.name;
+        document.getElementById('player-insta').value = userProfile.insta || '';
+        document.getElementById('saved-account-bar').style.display = 'flex';
+        document.getElementById('account-inputs').style.display = 'none';
+        document.getElementById('acc-avatar').textContent = userProfile.avatar || '😎';
+        document.getElementById('acc-name').textContent = userProfile.name + (userProfile.insta ? ' (@' + userProfile.insta + ')' : '');
+        document.getElementById('acc-stats').textContent = 'Vitórias: ' + (userProfile.wins || 0) + ' | Fichas: ' + userProfile.chips;
+        document.getElementById('btn-recharge').style.display = userProfile.chips <= 0 ? 'block' : 'none';
+      }
+    }
+
+    function editAccount() { document.getElementById('saved-account-bar').style.display = 'none'; document.getElementById('account-inputs').style.display = 'block'; }
+
+    function saveAccount() {
+      const name = (document.getElementById('player-name').value || '').trim() || 'Jogador';
+      const insta = (document.getElementById('player-insta').value || '').replace('@', '').trim();
+      userProfile = {
+        name, insta, avatar: chosenAvatar,
+        wins: userProfile ? (userProfile.wins || 0) : 0,
+        chips: (userProfile && typeof userProfile.chips === 'number' && userProfile.chips <= 999999) ? userProfile.chips : 500
+      };
+      localStorage.setItem('domino_profile', JSON.stringify(userProfile));
+      loadSavedAccount();
+    }
+    loadSavedAccount();
+
+    function openPromoRecharge() { document.getElementById('promo-modal').style.display = 'none'; openShopModal(); }
+
+    function openShopModal() {
+      saveAccount();
+      document.getElementById('shop-packs').style.display = 'block';
+      document.getElementById('pix-checkout').style.display = 'none';
+      document.getElementById('shop-modal').style.display = 'flex';
+    }
+    function closeShopModal() { document.getElementById('shop-modal').style.display = 'none'; }
+
+    function buyPack(reais, fichas) {
+      document.getElementById('shop-packs').style.display = 'none';
+      document.getElementById('pix-checkout').style.display = 'block';
+      document.getElementById('pix-status-label').innerText = 'Gerando QR Code Pix...';
+      document.getElementById('pix-qr-img').style.display = 'none';
+      document.getElementById('pix-copy-code').style.display = 'none';
+      document.getElementById('btn-copy-pix').style.display = 'none';
+      socket.emit('createPixOrder', { amount: reais, chips: fichas, playerName: userProfile.name });
+    }
+
+    socket.on('pixCreated', data => {
+      if (data.error) { document.getElementById('pix-status-label').innerText = 'Erro: ' + data.error; return; }
+      document.getElementById('pix-status-label').innerText = `Pague R$ ${data.amount},00 para receber +${data.chips} fichas:`;
+      if (data.qrBase64) { const img = document.getElementById('pix-qr-img'); img.src = 'data:image/png;base64,' + data.qrBase64; img.style.display = 'block'; }
+      const txt = document.getElementById('pix-copy-code'); txt.value = data.copiaECola || ''; txt.style.display = 'block';
+      document.getElementById('btn-copy-pix').style.display = 'block';
+    });
+
+    socket.on('pixApproved', data => {
+      saveAccount(); userProfile.chips += (data.chips || 0);
+      localStorage.setItem('domino_profile', JSON.stringify(userProfile));
+      loadSavedAccount(); closeShopModal(); playSoundEffect('win');
+      alert(`Pagamento confirmado! +${data.chips} fichas adicionadas!`);
+    });
+
+    function copyDynamicPix() { navigator.clipboard.writeText(document.getElementById('pix-copy-code').value).then(() => alert('Código Pix copiado!')); }
+        
     
   
     

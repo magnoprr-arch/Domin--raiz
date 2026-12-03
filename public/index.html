@@ -73,5 +73,86 @@
     @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
   </style>
 </head>
+  <body>
+  <div id="splash-screen" style="position:fixed; inset:0; z-index:9999; background:#090d16 url('/capa1.png') center/cover no-repeat; transition:opacity 0.5s;"></div>
+
+  <div id="promo-modal" class="screen" style="display:none; z-index:950; padding:18px;">
+    <div style="position:relative; width:100%; max-width:380px; border-radius:20px; overflow:hidden; border:2.5px solid #fde047; box-shadow:0 0 35px rgba(253,224,71,0.55); cursor:pointer;" onclick="openPromoRecharge()">
+      <img src="/capa.png" alt="Promoção" style="width:100%; display:block; max-height:78dvh; object-fit:cover;" />
+      <button onclick="event.stopPropagation(); document.getElementById('promo-modal').style.display='none';" style="position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; background:rgba(15,23,42,0.85); color:#fff; border:1.5px solid #fde047; font-size:16px; padding:0; margin:0;">✕</button>
+      <div style="background:linear-gradient(90deg, #2563eb, #38bdf8); color:#fff; text-align:center; padding:12px; font-weight:900; font-size:15px;">TOQUE AQUI PARA GARANTIR SEU PACOTE PIX!</div>
+    </div>
+  </div>
+
+  <div id="emoji-toast"></div>
+
+  <div id="resenha-modal" class="screen" style="display:none; z-index:999;">
+    <div class="box">
+      <h2>Resenha da Mesa</h2>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('😂😂😂')">HAHA</button>
+        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('🔥🔥🔥')">FOGO</button>
+        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('😭😭😭')">CHORA</button>
+        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('👀')">OLHO</button>
+      </div>
+      <button class="resenha-chip" onclick="sendResenha('Passou? Paga o passe!')">Passou? Paga o passe!</button>
+      <button class="resenha-chip" onclick="sendResenha('Tranca não, covarde!')">Tranca não, covarde!</button>
+      <button class="resenha-chip" onclick="sendResenha('Lá vem chumbo pesado!')">Lá vem chumbo pesado!</button>
+      <button class="resenha-chip" onclick="sendResenha('Joga logo, tá dormindo?')">Joga logo, tá dormindo?</button>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="custom-resenha" placeholder="Escreva sua resenha..." maxlength="45" style="margin:0;" />
+        <button class="btn-yellow" style="width:35%; margin:0;" onclick="sendCustomResenha()">Enviar</button>
+      </div>
+      <button style="background:#334155; color:#fff; margin-top:10px;" onclick="document.getElementById('resenha-modal').style.display='none'">Fechar</button>
+    </div>
+  </div>
+
+  <div id="lobby-screen" class="screen">
+    <div class="box">
+      <h2>Dominó Raiz Online</h2>
+      <div id="saved-account-bar" class="profile-card" style="display:none;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="acc-avatar" style="font-size:26px;">😎</span>
+          <div>
+            <strong id="acc-name" style="color:#fde047;"></strong><br>
+            <small id="acc-stats" style="color:#94a3b8;"></small>
+          </div>
+        </div>
+        <button style="width:auto; padding:6px 10px; margin:0; background:#1e293b; border:1px solid #475569; font-size:12px;" onclick="editAccount()">Editar</button>
+      </div>
+
+      <div id="account-inputs">
+        <div class="avatar-picker" id="avatar-picker">
+          <div class="avatar-opt selected" data-emoji="😎" onclick="selectAvatar(this)">😎</div>
+          <div class="avatar-opt" data-emoji="🤠" onclick="selectAvatar(this)">🤠</div>
+          <div class="avatar-opt" data-emoji="🧐" onclick="selectAvatar(this)">🧐</div>
+          <div class="avatar-opt" data-emoji="🦊" onclick="selectAvatar(this)">🦊</div>
+          <div class="avatar-opt" data-emoji="🦁" onclick="selectAvatar(this)">🦁</div>
+          <div class="avatar-opt" data-emoji="👑" onclick="selectAvatar(this)">👑</div>
+        </div>
+        <input type="text" id="player-name" placeholder="Seu Apelido" maxlength="12" />
+        <input type="text" id="player-insta" placeholder="Seu @instagram (opcional)" maxlength="25" />
+      </div>
+
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="join-code" placeholder="Código da Sala" style="text-transform:uppercase;" maxlength="6" />
+        <button class="btn-blue" style="width:45%;" onclick="joinRoom()">Entrar</button>
+      </div>
+
+      <select id="game-mode">
+        <option value="pass_pay">Passe Paga + Batida</option>
+        <option value="only_win">Apenas Batida</option>
+      </select>
+      <div style="margin-bottom:4px; font-size:12px; color:#94a3b8;">Valor do Passe (fichas):</div>
+      <input type="number" id="pass-cost" value="10" min="5" max="100" />
+      <button id="btn-recharge" class="btn-yellow" style="display:none;" onclick="openShopModal()">Sem Fichas! Comprar Créditos</button>
+      <button class="btn-green" onclick="createRoom()">Criar Sala (1m20s p/ Amigos)</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-vip" style="margin:0;" onclick="openVipModal()">Seja VIP</button>
+        <button class="btn-donate" style="margin:0;" onclick="openShopModal()">Comprar Fichas</button>
+      </div>
+    </div>
+  </div>
+    
   
     

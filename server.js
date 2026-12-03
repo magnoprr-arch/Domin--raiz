@@ -262,5 +262,232 @@ function checkBotTurn(roomCode) {
     }
   }, 1500);
 }
+function processMove(roomCode, seatIndex, tileIndex, side) {
+  const room = rooms[roomCode];
+  if (!room || !room.started || room.currentTurn !== seatIndex) return;
+  const validMoves = getValidMoves(room, seatIndex);
+  const chosen = validMoves.find(m => m.idx === tileIndex && m.side === side);
+  if (!chosen) return;
+
+  clearTurnTimer(room);
+  const tile = room.hands[seatIndex].splice(tileIndex, 1)[0];
+  room.consecutivePasses = 0;
+
+  if (room.board.length === 0) {
+    room.board.push({ a: tile.a, b: tile.b });
+    room.centerIndex = 0;
+    room.leftEnd = tile.a;
+    room.rightEnd = tile.b;
+  } else if (side === 'left') {
+    if (tile.b === room.leftEnd) {
+      room.board.unshift({ a: tile.a, b: tile.b });
+      room.leftEnd = tile.a;
+    } else {
+      room.board.unshift({ a: tile.b, b: tile.a });
+      room.leftEnd = tile.b;
+    }
+    room.centerIndex++;
+  } else {
+    if (tile.a === room.rightEnd) {
+      room.board.push({ a: tile.a, b: tile.b });
+      room.rightEnd = tile.b;
+    } else {
+      room.board.push({ a: tile.b, b: tile.a });
+      room.rightEnd = tile.a;
+    }
+  }
+
+  if (room.hands[seatIndex].length === 0) {
+    const prize = room.config.passCost * 4;
+    room.chips[seatIndex] += prize;
+    room.wins[seatIndex] += 1;
+    room.lastWinner = seatIndex;
+    room.started = false;
+    room.roundEnded = true;
+    room.roundSummary = room.players[seatIndex].name + ' BATEU e ganhou +' + prize + '!';
+    room.status = room.roundSummary;
+    broadcastRoomState(roomCode);
+    return;
+  }
+
+  room.currentTurn = (room.currentTurn + 1) % 4;
+  const nextP = room.players[room.currentTurn];
+  room.status = nextP.isBot ? (nextP.name + ' pensando...') : ('Sua vez, ' + nextP.name + '!');
+  scheduleTurnTimer(roomCode);
+  broadcastRoomState(roomCode);
+  checkBotTurn(roomCode);
+}
+
+function processPass(roomCode, seatIndex) {
+  const room = rooms[roomCode];
+  if (!room || !room.started || room.currentTurn !== seatIndex) return;
+  if (getValidMoves(room, seatIndex).length > 0) return;
+  clearTurnTimer(room);
+
+  if (room.passedSuits && room.passedSuits[seatIndex]) {
+    if (room.leftEnd !== null && !room.passedSuits[seatIndex].includes(room.leftEnd)) room.passedSuits[seatIndex].push(room.leftEnd);
+    if (room.rightEnd !== null && !room.passedSuits[seatIndex].includes(room.rightEnd)) room.passedSuits[seatIndex].push(room.rightEnd);
+  }
+
+  room.consecutivePasses++;
+  let msg = room.players[seatIndex].name + ' passou!';
+  if (room.config.gameMode === 'pass_pay') {
+    const prevSeat = (seatIndex + 3) % 4;
+    const amount = Math.min(room.chips[seatIndex], room.config.passCost);
+    room.chips[seatIndex] -= amount;
+    room.chips[prevSeat] += amount;
+    msg += ' Pagou ' + amount + '!';
+  }
+
+  if (room.consecutivePasses >= 4) {
+    let minPts = Infinity, winner = 0;
+    for (let i = 0; i < 4; i++) {
+      const pts = room.hands[i].reduce((s, t) => s + t.a + t.b, 0);
+      if (pts < minPts) { minPts = pts; winner = i; }
+    }
+    const prize = room.config.passCost * 4;
+    room.chips[winner] += prize;
+    room.wins[winner] += 1;
+    room.lastWinner = winner;
+    room.started = false;
+    room.roundEnded = true;
+    room.roundSummary = 'Jogo Trancado! ' + room.players[winner].name + ' venceu (' + minPts + ' pts)!';
+    room.status = room.roundSummary;
+    broadcastRoomState(roomCode);
+    return;
+  }
+
+  room.currentTurn = (room.currentTurn + 1) % 4;
+  const nextP = room.players[room.currentTurn];
+  room.status = msg + (nextP.isBot ? (' ' + nextP.name + ' pensando...') : (' Sua vez!'));
+  scheduleTurnTimer(roomCode);
+  broadcastRoomState(roomCode);
+  checkBotTurn(roomCode);
+}
+
+io.on('connection', (socket) => {
+  socket.on('validateVip', (code, callback) => {
+    if (typeof callback === 'function') callback(VALID_VIP_CODES.includes((code || '').trim().toUpperCase()));
+  });
+
+  socket.on('createPixOrder', async ({ amount, chips, playerName }) => {
+    const token = process.env.MP_ACCESS_TOKEN;
+    if (!token) return socket.emit('pixCreated', { error: 'MP_ACCESS_TOKEN não configurado no Render.' });
+    try {
+      const idempKey = Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+      const resp = await fetch('https://mercadopago.com', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': idempKey
+        },
+        body: JSON.stringify({
+          transaction_amount: Number(amount),
+          description: `Dominó Raiz - ${chips} Fichas (${playerName || 'Jogador'})`,
+          payment_method_id: 'pix',
+          notification_url: 'https://onrender.com',
+          payer: { email: 'cliente@dominoraiz.com', first_name: (playerName || 'Jogador').substring(0, 20) }
+        })
+      });
+      const data = await resp.json();
+      const tx = data.point_of_interaction?.transaction_data;
+      if (!data.id || !tx) {
+        return socket.emit('pixCreated', { error: data.message || 'Falha ao gerar Pix no Mercado Pago.' });
+      }
+      pixOrders[String(data.id)] = { socketId: socket.id, chips: Number(chips), amount: Number(amount), paid: false };
+      socket.emit('pixCreated', {
+        paymentId: data.id,
+        amount: Number(amount),
+        chips: Number(chips),
+        qrBase64: tx.qr_code_base64,
+        copiaECola: tx.qr_code
+      });
+    } catch (err) {
+      socket.emit('pixCreated', { error: 'Erro de conexão com Mercado Pago.' });
+    }
+  });
+
+  socket.on('createRoom', ({ playerName, insta, avatar, isVip, gameMode, passCost, startChips }) => {
+    const cleanInsta = (insta || '').replace('@', '').trim();
+    const pName = (playerName || 'Jogador').trim();
+    const safeChips = Math.min(Math.max(10, parseInt(startChips) || 500), 500000);
+    const openCode = Object.keys(rooms).find(c => !rooms[c].started && rooms[c].players.includes(null));
+
+    if (openCode) {
+      const room = rooms[openCode];
+      const emptySeat = room.players.findIndex(p => p === null);
+      room.players[emptySeat] = { name: pName, insta: cleanInsta, avatar: avatar || '😎', isVip: !!isVip, socketId: socket.id, isBot: false };
+      room.chips[emptySeat] = safeChips;
+      socket.join(openCode);
+      room.status = pName + ' entrou na mesa!';
+      if (!room.players.includes(null)) fillBotsAndStart(openCode);
+      else broadcastRoomState(openCode);
+      return;
+    }
+
+    const code = generateRoomCode();
+    const waitMs = 80000;
+    rooms[code] = {
+      players: [{ name: pName, insta: cleanInsta, avatar: avatar || '😎', isVip: !!isVip, socketId: socket.id, isBot: false }, null, null, null],
+      chips: [safeChips, 500, 500, 500],
+      wins: new Array(4).fill(0),
+      lastWinner: null,
+      passedSuits: [[], [], [], []],
+      turnTimer: null,
+      turnDeadline: 0,
+      lobbyTimer: null,
+      waitDeadline: Date.now() + waitMs,
+      hands: [[], [], [], []],
+      board: [], centerIndex: 0, leftEnd: null, rightEnd: null,
+      consecutivePasses: 0,
+      started: false, roundEnded: false, roundSummary: '',
+      status: 'Aguardando jogadores...',
+      config: { gameMode, passCost: parseInt(passCost) || 10 }
+    };
+    rooms[code].lobbyTimer = setTimeout(() => fillBotsAndStart(code), waitMs);
+    socket.join(code);
+    broadcastRoomState(code);
+  });
+
+  socket.on('joinRoom', ({ roomCode, playerName, insta, avatar, isVip, startChips }) => {
+    const code = (roomCode || '').toUpperCase().trim();
+    const room = rooms[code];
+    if (!room || room.started) return;
+    const emptySeat = room.players.findIndex(p => p === null);
+    if (emptySeat === -1) return;
+    const cleanInsta = (insta || '').replace('@', '').trim();
+    const safeChips = Math.min(Math.max(10, parseInt(startChips) || 500), 500000);
+    room.players[emptySeat] = { name: (playerName || 'Jogador').trim(), insta: cleanInsta, avatar: avatar || '😎', isVip: !!isVip, socketId: socket.id, isBot: false };
+    room.chips[emptySeat] = safeChips;
+    socket.join(code);
+    room.status = (playerName || 'Jogador') + ' sentou na mesa!';
+    if (!room.players.includes(null)) fillBotsAndStart(code);
+    else broadcastRoomState(code);
+  });
+
+  socket.on('startGame', ({ roomCode }) => { fillBotsAndStart(roomCode); });
+  socket.on('playTile', ({ roomCode, tileIndex, side }) => {
+    const room = rooms[roomCode];
+    if (!room) return;
+    const seat = room.players.findIndex(p => p && p.socketId === socket.id);
+    if (seat !== -1) processMove(roomCode, seat, tileIndex, side);
+  });
+  socket.on('passTurn', ({ roomCode }) => {
+    const room = rooms[roomCode];
+    if (!room) return;
+    const seat = room.players.findIndex(p => p && p.socketId === socket.id);
+    if (seat !== -1) processPass(roomCode, seat);
+  });
+  socket.on('quickEmoji', ({ roomCode, emoji }) => {
+    const room = rooms[roomCode];
+    if (!room) return;
+    const seat = room.players.findIndex(p => p && p.socketId === socket.id);
+    if (seat !== -1) io.to(roomCode).emit('emojiBlast', { from: room.players[seat].name, emoji });
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log('Servidor online na porta ' + PORT));
 
 

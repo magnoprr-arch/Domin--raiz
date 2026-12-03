@@ -10,12 +10,11 @@
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; color: #f8fafc; background: radial-gradient(circle at 50% 20%, #2e1065 0%, #0f172a 60%, #090d16 100%); overflow: hidden; height: 100dvh; display: flex; flex-direction: column; }
     .screen { position: fixed; inset: 0; background: rgba(9, 13, 28, 0.94); backdrop-filter: blur(6px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
     .box { background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%); border: 1.5px solid #4f46e5; border-radius: 20px; padding: 20px; width: 100%; max-width: 400px; box-shadow: 0 0 30px rgba(79, 70, 229, 0.35); }
-    h2 { margin: 0 0 14px; text-align: center; color: #fde047; font-size: 22px; text-shadow: 0 2px 10px rgba(253, 224, 71, 0.4); }
+    h2 { margin: 0 0 14px; text-align: center; color: #fde047; font-size: 22px; }
     input, select, button { width: 100%; padding: 11px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #4338ca; background: #090d16; color: #fff; font-size: 14px; outline: none; }
-    button { border: none; font-weight: bold; cursor: pointer; transition: transform 0.1s; }
-    button:active { transform: scale(0.97); }
-    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
-    .btn-green { background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4); }
+    button { border: none; font-weight: bold; cursor: pointer; }
+    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; }
     .btn-yellow { background: linear-gradient(135deg, #fde047, #eab308); color: #1e1b4b; }
     .btn-vip { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1e1b4b; }
     .btn-donate { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid #38bdf8; }
@@ -23,12 +22,11 @@
     .profile-card { background: rgba(15, 23, 42, 0.85); border: 1px solid #6366f1; padding: 12px; border-radius: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .pix-box { background: #090d16; border: 1px dashed #38bdf8; padding: 12px; border-radius: 12px; margin: 12px 0; text-align: center; }
     .pack-btn { display: flex; justify-content: space-between; align-items: center; background: #0f172a; border: 1.5px solid #4f46e5; padding: 12px 14px; border-radius: 12px; margin-bottom: 8px; color: #fff; }
-    .pack-btn:active { border-color: #fde047; }
     .wait-timer-box { background: rgba(250, 204, 21, 0.12); border: 1px solid #facc15; padding: 10px; border-radius: 12px; margin-bottom: 12px; color: #fde047; font-weight: bold; }
     .avatar-picker { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
     .avatar-opt { width: 44px; height: 44px; font-size: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #090d16; border: 2px solid #4338ca; cursor: pointer; }
     .avatar-opt.selected { border-color: #fde047; background: rgba(253, 224, 71, 0.2); transform: scale(1.12); }
-        #top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(99, 102, 241, 0.4); font-size: 13px; }
+    #top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(99, 102, 241, 0.4); font-size: 13px; }
     .timer-pill { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; padding: 4px 14px; border-radius: 20px; font-weight: bold; }
     .timer-pill.urgent { background: #ef4444; animation: pulse 0.6s infinite alternate; }
     #game-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 10px 8px; overflow: hidden; }
@@ -36,8 +34,8 @@
     #board-box::before { content: 'DOMINÓ RAIZ'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 32px; font-weight: 900; letter-spacing: 2px; color: rgba(255, 255, 255, 0.08); pointer-events: none; white-space: nowrap; }
     .vip-theme #board-box { border-color: #fde047; }
     .player-badge { position: absolute; z-index: 25; display: flex; flex-direction: column; align-items: center; }
-    .avatar-ring { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #fde047, #d97706); padding: 3px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.6); transition: transform 0.2s; }
-    .player-badge.active .avatar-ring { box-shadow: 0 0 18px #fde047, 0 0 28px #38bdf8; transform: scale(1.12); }
+    .avatar-ring { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #fde047, #d97706); padding: 3px; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
+    .player-badge.active .avatar-ring { box-shadow: 0 0 18px #fde047, 0 0 28px #38bdf8; transform: scale(1.1); }
     .avatar-inner { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle, #312e81, #0f172a); display: flex; align-items: center; justify-content: center; font-size: 26px; }
     .tile-count-pill { position: absolute; top: 50%; right: -22px; transform: translateY(-50%); background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; font-size: 12px; font-weight: 900; width: 20px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 5px; border: 1.5px solid #e0f2fe; }
     .player-tag { background: rgba(15, 23, 42, 0.92); border: 1px solid #6366f1; border-radius: 10px; padding: 3px 10px; font-size: 11px; margin-top: 4px; text-align: center; white-space: nowrap; }
@@ -49,15 +47,14 @@
     #board-canvas { position: relative; width: 100%; height: 100%; }
     .tile { background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%); border-radius: 7px; border: 1.5px solid #475569; display: flex; box-shadow: 0 3px 6px rgba(0,0,0,0.45); position: relative; }
     .tile::after { content: ''; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; background: #94a3b8; border-radius: 50%; transform: translate(-50%, -50%); }
-    .tile-board-tile { position: absolute; transition: all 0.2s ease; }
+    .tile-board-tile { position: absolute; }
     .tile.horiz { flex-direction: row; }
     .tile.horiz .half:first-child { border-right: 1.5px solid #94a3b8; }
     .tile.vert { flex-direction: column; }
     .tile.vert .half:first-child { border-bottom: 1.5px solid #94a3b8; }
     #hand-area { background: linear-gradient(180deg, rgba(30, 27, 75, 0.92), rgba(15, 23, 42, 0.98)); padding: 8px; border-radius: 18px; margin-top: 8px; border: 1px solid #4f46e5; }
     #hand { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; overflow-x: auto; padding: 6px 0; min-height: 94px; }
-    .tile.hand { flex: 0 0 45px; height: 82px; flex-direction: column; cursor: pointer; transition: transform 0.15s; }
-    .tile.hand:active { transform: translateY(-10px); border-color: #fde047; }
+    .tile.hand { flex: 0 0 45px; height: 82px; flex-direction: column; cursor: pointer; }
     .tile.hand .half:first-child { border-bottom: 1.5px solid #94a3b8; }
     .half { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 3px; place-items: center; }
     .dot { width: 6.5px; height: 6.5px; border-radius: 50%; }
@@ -66,7 +63,7 @@
     .me-profile { display: flex; align-items: center; gap: 10px; }
     .me-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #fde047, #d97706); padding: 2.5px; }
     .me-avatar-in { width: 100%; height: 100%; border-radius: 50%; background: #1e1b4b; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-    #emoji-toast { position: fixed; top: 32%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.94); border: 2px solid #fde047; color: #fff; padding: 10px 18px; border-radius: 20px; font-weight: bold; font-size: 16px; z-index: 80; display: none; text-align: center; }
+    #emoji-toast { position: fixed; top: 32%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.94); border: 2px solid #fde047; color: #fff; padding: 10px 18px; border-radius: 20px; font-weight: bold; font-size: 16px; z-index: 1000; display: none; text-align: center; }
     .resenha-chip { background: #1e1b4b; color: #f8fafc; border: 1px solid #4f46e5; padding: 8px 10px; border-radius: 10px; font-size: 13px; text-align: left; }
     .insta-row { display: flex; justify-content: space-between; align-items: center; background: #090d16; padding: 8px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
     .insta-link { background: #e1306c; color: #fff; text-decoration: none; padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; }
@@ -76,456 +73,3 @@
     @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
   </style>
 </head>
-  <body>
-  <div id="emoji-toast"></div>
-
-  <div id="resenha-modal" class="screen" style="display:none;">
-    <div class="box">
-      <h2>Resenha da Mesa</h2>
-      <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('😂😂😂')">HAHA</button>
-        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('🔥🔥🔥')">FOGO</button>
-        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('😭😭😭')">CHORA</button>
-        <button class="resenha-chip" style="text-align:center;" onclick="sendResenha('👀')">OLHO</button>
-      </div>
-      <button class="resenha-chip" onclick="sendResenha('Passou? Paga o passe!')">Passou? Paga o passe!</button>
-      <button class="resenha-chip" onclick="sendResenha('Tranca não, covarde!')">Tranca não, covarde!</button>
-      <button class="resenha-chip" onclick="sendResenha('Lá vem chumbo pesado!')">Lá vem chumbo pesado!</button>
-      <button class="resenha-chip" onclick="sendResenha('Joga logo, tá dormindo?')">Joga logo, tá dormindo?</button>
-      <div style="display:flex; gap:6px; margin-top:8px;">
-        <input type="text" id="custom-resenha" placeholder="Escreva sua resenha..." maxlength="45" style="margin:0;" />
-        <button class="btn-yellow" style="width:35%; margin:0;" onclick="sendCustomResenha()">Enviar</button>
-      </div>
-      <button style="background:#334155; color:#fff; margin-top:10px;" onclick="document.getElementById('resenha-modal').style.display='none'">Fechar</button>
-    </div>
-  </div>
-
-  <div id="lobby-screen" class="screen">
-    <div class="box">
-      <h2>Dominó Raiz Online</h2>
-      <div id="saved-account-bar" class="profile-card" style="display:none;">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span id="acc-avatar" style="font-size:26px;">😎</span>
-          <div>
-            <strong id="acc-name" style="color:#fde047;"></strong><br>
-            <small id="acc-stats" style="color:#94a3b8;"></small>
-          </div>
-        </div>
-        <button style="width:auto; padding:6px 10px; margin:0; background:#1e293b; border:1px solid #475569; font-size:12px;" onclick="editAccount()">Editar</button>
-      </div>
-
-      <div id="account-inputs">
-        <div class="avatar-picker" id="avatar-picker">
-          <div class="avatar-opt selected" data-emoji="😎" onclick="selectAvatar(this)">😎</div>
-          <div class="avatar-opt" data-emoji="🤠" onclick="selectAvatar(this)">🤠</div>
-          <div class="avatar-opt" data-emoji="🧐" onclick="selectAvatar(this)">🧐</div>
-          <div class="avatar-opt" data-emoji="🦊" onclick="selectAvatar(this)">🦊</div>
-          <div class="avatar-opt" data-emoji="🦁" onclick="selectAvatar(this)">🦁</div>
-          <div class="avatar-opt" data-emoji="👑" onclick="selectAvatar(this)">👑</div>
-        </div>
-        <input type="text" id="player-name" placeholder="Seu Apelido" maxlength="12" />
-        <input type="text" id="player-insta" placeholder="Seu @instagram (opcional)" maxlength="25" />
-      </div>
-
-      <div style="display:flex; gap:6px;">
-        <input type="text" id="join-code" placeholder="Código da Sala" style="text-transform:uppercase;" maxlength="6" />
-        <button class="btn-blue" style="width:45%;" onclick="joinRoom()">Entrar</button>
-      </div>
-
-      <select id="game-mode">
-        <option value="pass_pay">Passe Paga + Batida</option>
-        <option value="only_win">Apenas Batida</option>
-      </select>
-      <div style="margin-bottom:4px; font-size:12px; color:#94a3b8;">Valor do Passe (fichas):</div>
-      <input type="number" id="pass-cost" value="10" min="5" max="100" />
-      <button id="btn-recharge" class="btn-yellow" style="display:none;" onclick="openShopModal()">Sem Fichas! Comprar Créditos</button>
-      <button class="btn-green" onclick="createRoom()">Criar Sala (1m20s p/ Amigos)</button>
-      <div style="display:flex; gap:6px;">
-        <button class="btn-vip" style="margin:0;" onclick="openVipModal()">Seja VIP</button>
-        <button class="btn-donate" style="margin:0;" onclick="openShopModal()">Comprar Fichas</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- LOJA DE FICHAS PIX AUTOMÁTICO -->
-  <div id="shop-modal" class="screen" style="display:none;">
-    <div class="box">
-      <h2>Recarregar Fichas</h2>
-      <div id="shop-packs">
-        <p style="font-size:12px; color:#cbd5e1; text-align:center; margin-top:0;">Escolha um pacote. Crédito liberado na hora após o Pix!</p>
-        <button class="pack-btn" onclick="buyPack(5, 500)"><span>🪙 500 Fichas</span><strong style="color:#4ade80;">R$ 5,00</strong></button>
-        <button class="pack-btn" onclick="buyPack(10, 1200)"><span>🪙 1.200 Fichas</span><strong style="color:#4ade80;">R$ 10,00</strong></button>
-        <button class="pack-btn" onclick="buyPack(20, 3000)"><span>🪙 3.000 Fichas</span><strong style="color:#4ade80;">R$ 20,00</strong></button>
-      </div>
-      <div id="pix-checkout" style="display:none;">
-        <div class="pix-box">
-          <div id="pix-status-label" style="font-size:12px; color:#fde047; font-weight:bold; margin-bottom:8px;">Gerando Pix...</div>
-          <img id="pix-qr-img" style="width:170px; height:170px; border-radius:10px; background:#fff; padding:6px; display:none; margin:0 auto 8px;" />
-          <textarea id="pix-copy-code" readonly rows="3" style="width:100%; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:8px; padding:6px; display:none;"></textarea>
-        </div>
-        <button id="btn-copy-pix" class="btn-green" style="display:none;" onclick="copyDynamicPix()">Copiar Código Pix</button>
-      </div>
-      <button style="background:#334155; color:#fff;" onclick="closeShopModal()">Voltar ao Jogo</button>
-    </div>
-  </div>
-
-  <div id="vip-modal" class="screen" style="display:none;">
-    <div class="box" style="text-align:center;">
-      <h2>Passe VIP</h2>
-      <input type="text" id="vip-code-input" placeholder="Chave (Ex: DOMO2026)" style="text-transform:uppercase;" />
-      <button class="btn-yellow" onclick="activateVip()">Ativar</button>
-      <button style="background:#334155; color:#fff;" onclick="document.getElementById('vip-modal').style.display='none'">Voltar</button>
-    </div>
-  </div>
-
-  <div id="wait-screen" class="screen" style="display:none;">
-    <div class="box" style="text-align:center;">
-      <h2>Sala: <span id="display-code">----</span></h2>
-      <div id="wait-timer-display" class="wait-timer-box">Bots entram em: 01:20</div>
-      <button class="btn-whatsapp" onclick="shareWhatsApp()">Convidar Amigos no WhatsApp</button>
-      <button style="background:#334155; color:#fff;" onclick="copyRoomLink()">Copiar Link da Sala</button>
-      <div id="player-list" style="text-align:left; background:#0f172a; padding:10px; border-radius:10px; margin-bottom:10px; font-size:13px;"></div>
-      <button id="btn-start-game" class="btn-green" onclick="startGame()">Iniciar Agora (Completar c/ Bots)</button>
-    </div>
-  </div>
-
-  <div id="round-modal" class="screen" style="display:none;">
-    <div class="box">
-      <div id="end-banner" class="end-banner"></div>
-      <p id="round-desc" style="text-align:center; color:#fde047; font-size:14px;"></p>
-      <div id="round-players"></div>
-      <button id="btn-next-round" class="btn-yellow" style="margin-top:8px;" onclick="startGame()">Próxima Rodada</button>
-      <button class="btn-donate" onclick="openShopModal()">Comprar Mais Fichas (Pix)</button>
-    </div>
-  </div>
-
-  <div id="top-bar">
-    <div>Sala: <strong id="top-code" style="color:#38bdf8;">----</strong></div>
-    <div id="timer-pill" class="timer-pill">60s</div>
-    <div id="top-rule" style="color:#fde047; font-weight:bold;"></div>
-  </div>
-
-  <div id="game-area">
-    <div id="board-box">
-      <div id="seat-top" class="player-badge seat-top"></div>
-      <div id="seat-left" class="player-badge seat-left"></div>
-      <div id="seat-right" class="player-badge seat-right"></div>
-      <div id="status">Aguardando...</div>
-      <div id="board-canvas"></div>
-    </div>
-
-    <div id="hand-area">
-      <div id="side-btns" style="display:none; gap:8px; margin-bottom:6px;">
-        <button class="btn-blue" style="padding:8px; margin:0;" onclick="confirmSide('left')">Ponta de Cima</button>
-        <button class="btn-blue" style="padding:8px; margin:0;" onclick="confirmSide('right')">Ponta de Baixo</button>
-      </div>
-      <div id="hand"></div>
-      <div id="seat-me-bar">
-        <div id="seat-me" class="me-profile"></div>
-        <div style="display:flex; gap:6px;">
-          <button style="background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; width:auto; padding:8px 14px; margin:0;" onclick="openResenha()">Resenha</button>
-          <button id="btn-pass" style="display:none; background:#ef4444; color:#fff; width:auto; padding:8px 14px; margin:0;" onclick="passTurn()">Passar</button>
-        </div>
-      </div>
-    </div>
-  </div>
-      <script>
-    const socket = io();
-    let currentRoom = '', state = null, selectedIdx = null;
-    let isVip = localStorage.getItem('domino_vip') === 'true';
-    if (isVip) document.body.classList.add('vip-theme');
-
-    let userProfile = JSON.parse(localStorage.getItem('domino_profile') || 'null');
-    let chosenAvatar = (userProfile && userProfile.avatar) ? userProfile.avatar : '😎';
-
-    function esc(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
-
-    function selectAvatar(el) {
-      document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('selected'));
-      el.classList.add('selected'); chosenAvatar = el.dataset.emoji;
-    }
-
-    function loadSavedAccount() {
-      if (userProfile && userProfile.name) {
-        if (typeof userProfile.chips !== 'number' || userProfile.chips > 999999) userProfile.chips = 500;
-        document.getElementById('player-name').value = userProfile.name;
-        document.getElementById('player-insta').value = userProfile.insta || '';
-        document.getElementById('saved-account-bar').style.display = 'flex';
-        document.getElementById('account-inputs').style.display = 'none';
-        document.getElementById('acc-avatar').textContent = userProfile.avatar || '😎';
-        document.getElementById('acc-name').textContent = userProfile.name + (userProfile.insta ? ' (@' + userProfile.insta + ')' : '');
-        document.getElementById('acc-stats').textContent = 'Vitórias: ' + (userProfile.wins || 0) + ' | Fichas: ' + userProfile.chips;
-        document.getElementById('btn-recharge').style.display = userProfile.chips <= 0 ? 'block' : 'none';
-      }
-    }
-
-    function editAccount() { document.getElementById('saved-account-bar').style.display = 'none'; document.getElementById('account-inputs').style.display = 'block'; }
-
-    function saveAccount() {
-      const name = (document.getElementById('player-name').value || '').trim() || 'Jogador';
-      const insta = (document.getElementById('player-insta').value || '').replace('@', '').trim();
-      userProfile = {
-        name, insta, avatar: chosenAvatar,
-        wins: userProfile ? (userProfile.wins || 0) : 0,
-        chips: (userProfile && typeof userProfile.chips === 'number' && userProfile.chips <= 999999) ? userProfile.chips : 500
-      };
-      localStorage.setItem('domino_profile', JSON.stringify(userProfile));
-      loadSavedAccount();
-    }
-    loadSavedAccount();
-
-    function openShopModal() {
-      saveAccount();
-      document.getElementById('shop-packs').style.display = 'block';
-      document.getElementById('pix-checkout').style.display = 'none';
-      document.getElementById('shop-modal').style.display = 'flex';
-    }
-    function closeShopModal() { document.getElementById('shop-modal').style.display = 'none'; }
-
-    function buyPack(reais, fichas) {
-      document.getElementById('shop-packs').style.display = 'none';
-      document.getElementById('pix-checkout').style.display = 'block';
-      document.getElementById('pix-status-label').innerText = 'Gerando QR Code Pix...';
-      document.getElementById('pix-qr-img').style.display = 'none';
-      document.getElementById('pix-copy-code').style.display = 'none';
-      document.getElementById('btn-copy-pix').style.display = 'none';
-      socket.emit('createPixOrder', { amount: reais, chips: fichas, playerName: userProfile.name });
-    }
-
-    socket.on('pixCreated', data => {
-      if (data.error) { document.getElementById('pix-status-label').innerText = 'Erro: ' + data.error; return; }
-      document.getElementById('pix-status-label').innerText = `Pague R$ ${data.amount},00 para receber +${data.chips} fichas:`;
-      if (data.qrBase64) {
-        const img = document.getElementById('pix-qr-img');
-        img.src = 'data:image/png;base64,' + data.qrBase64;
-        img.style.display = 'block';
-      }
-      const txt = document.getElementById('pix-copy-code');
-      txt.value = data.copiaECola || '';
-      txt.style.display = 'block';
-      document.getElementById('btn-copy-pix').style.display = 'block';
-    });
-
-    socket.on('pixApproved', data => {
-      saveAccount();
-      userProfile.chips += (data.chips || 0);
-      localStorage.setItem('domino_profile', JSON.stringify(userProfile));
-      loadSavedAccount();
-      closeShopModal();
-      playSoundEffect('win');
-      alert(`Pagamento confirmado! +${data.chips} fichas adicionadas ao seu saldo!`);
-    });
-
-    function copyDynamicPix() {
-      navigator.clipboard.writeText(document.getElementById('pix-copy-code').value).then(() => alert('Código Pix Copia e Cola copiado!'));
-    }
-          document.getElementById('resenha-modal').style.zIndex = '999';
-    document.getElementById('emoji-toast').style.zIndex = '1000';
-
-    function showToast(from, msg) {
-      const t = document.getElementById('emoji-toast');
-      t.textContent = (from || 'Jogador') + ': ' + (msg || '');
-      t.style.display = 'block';
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.style.display = 'none', 3000);
-    }
-
-    function sendResenha(msg) {
-      showToast(userProfile ? userProfile.name : 'Você', msg);
-      socket.emit('quickEmoji', { roomCode: currentRoom, emoji: msg });
-      document.getElementById('resenha-modal').style.display = 'none';
-    }
-
-    socket.on('emojiBlast', d => { showToast(d.from, d.emoji); });
-
-    socket.on('gameState', s => {
-      state = s; currentRoom = s.roomCode;
-      document.getElementById('lobby-screen').style.display = 'none';
-      if (!s.started && !s.roundEnded && s.board.length === 0) {
-        document.getElementById('wait-screen').style.display = 'flex';
-        document.getElementById('display-code').innerText = s.roomCode;
-        document.getElementById('player-list').innerHTML = s.players.map((p, i) => `<div style="margin-bottom:4px;">Assento ${i + 1}: <strong>${esc(p.name)}</strong> ${p.isBot ? '(Bot)' : ''}</div>`).join('');
-        document.getElementById('btn-start-game').style.display = s.mySeat === 0 ? 'block' : 'none';
-        return;
-      }
-      document.getElementById('wait-screen').style.display = 'none';
-      if (s.roundEnded) {
-        document.getElementById('round-modal').style.display = 'flex';
-        const meObj = s.players[s.mySeat];
-        if (userProfile) { userProfile.chips = Math.max(0, meObj.chips); userProfile.wins = meObj.wins; localStorage.setItem('domino_profile', JSON.stringify(userProfile)); loadSavedAccount(); }
-        const banner = document.getElementById('end-banner');
-        if (s.roundSummary.includes(meObj.name)) {
-          banner.className = 'end-banner end-win'; banner.innerHTML = `PARABÉNS, ${esc(meObj.name.toUpperCase())}!<br><small>Você venceu a rodada!</small>`; playSoundEffect('win');
-        } else {
-          banner.className = 'end-banner end-lose'; banner.innerHTML = 'MAIS SORTE NA PRÓXIMA!<br><small>Tente na próxima rodada!</small>';
-        }
-        document.getElementById('round-desc').innerText = s.roundSummary;
-        document.getElementById('round-players').innerHTML = s.players.map(p => `<div class="insta-row"><span>${esc(p.name)} (${p.chips} fichas)</span>${p.insta ? `<a class="insta-link" href="https://instagram.com{encodeURIComponent(p.insta)}" target="_blank">@${esc(p.insta)}</a>` : ''}</div>`).join('');
-        document.getElementById('btn-next-round').style.display = s.mySeat === 0 ? 'block' : 'none';
-      } else document.getElementById('round-modal').style.display = 'none';
-      renderGame();
-    });
-
-    function styleBoardTile(el, isEdge) {
-      el.querySelectorAll('.half').forEach(h => h.style.padding = '2px');
-      el.querySelectorAll('.dot').forEach(d => { d.style.width = '4.5px'; d.style.height = '4.5px'; });
-      if (isEdge) { el.style.borderColor = '#fde047'; el.style.boxShadow = '0 0 10px rgba(253, 224, 71, 0.85)'; }
-    }
-
-    function renderVerticalBoard() {
-      const canvas = document.getElementById('board-canvas'); canvas.innerHTML = '';
-      if (!state.board || !state.board.length) return;
-      const box = document.getElementById('board-box'), boxW = box.clientWidth, boxH = box.clientHeight;
-      const L = 44, S = 22, gap = 2;
-      const centerIdx = state.centerIndex || 0, centerTile = state.board[centerIdx];
-      const cDbl = centerTile.a === centerTile.b, cw = cDbl ? L : S, ch = cDbl ? S : L;
-      const startX = Math.floor(boxW / 2), startY = Math.floor(boxH / 2) + 12;
-
-      const cEl = document.createElement('div');
-      cEl.className = 'tile tile-board-tile ' + (cDbl ? 'horiz' : 'vert');
-      cEl.style.cssText = `width:${cw}px;height:${ch}px;left:${startX - Math.floor(cw / 2)}px;top:${startY - Math.floor(ch / 2)}px;`;
-      cEl.innerHTML = drawHalf(centerTile.a, cDbl) + drawHalf(centerTile.b, cDbl);
-      styleBoardTile(cEl, state.board.length === 1); canvas.appendChild(cEl);
-
-      // PONTA DE BAIXO (desce -> dobra encostada para direita -> sobe)
-      let bx = startX, by = startY + Math.floor(ch / 2) + gap, bDir = 'down';
-      for (let i = centerIdx + 1; i < state.board.length; i++) {
-        const t = state.board[i], dbl = t.a === t.b;
-        let w, h, ori, v1, v2, x, y;
-        if (bDir === 'down') {
-          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.a; v2 = t.b;
-          x = bx - Math.floor(w / 2); y = by; by += h + gap;
-          if (by + L > boxH - 16 && i < state.board.length - 1) {
-            bDir = 'right';
-            bx = x + w + gap;
-            by = y + h - S;
-          }
-        } else if (bDir === 'right') {
-          w = L; h = S; ori = 'horiz'; v1 = t.a; v2 = t.b; x = bx; y = by; bx += w + gap;
-          if (bx + L > boxW - 88 && i < state.board.length - 1) {
-            bDir = 'up';
-            bx = x + w - Math.floor(S / 2);
-            by = y - gap;
-          }
-        } else if (bDir === 'up') {
-          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.b; v2 = t.a;
-          by -= h; x = bx - Math.floor(w / 2); y = by; by -= gap;
-          if (by - L < 118 && i < state.board.length - 1) { bDir = 'leftTop'; bx = x - gap; }
-        } else {
-          w = L; h = S; ori = 'horiz'; v1 = t.b; v2 = t.a; bx -= w; x = bx; y = by; bx -= gap;
-        }
-        const el = document.createElement('div');
-        el.className = 'tile tile-board-tile ' + ori;
-        el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
-        el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
-        styleBoardTile(el, i === state.board.length - 1); canvas.appendChild(el);
-      }
-            // PONTA DE CIMA (sobe -> dobra encostada para esquerda -> desce)
-      let tx = startX, ty = startY - Math.floor(ch / 2) - gap, tDir = 'up';
-      for (let i = centerIdx - 1; i >= 0; i--) {
-        const t = state.board[i], dbl = t.a === t.b;
-        let w, h, ori, v1, v2, x, y;
-        if (tDir === 'up') {
-          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.a; v2 = t.b;
-          ty -= h; x = tx - Math.floor(w / 2); y = ty; ty -= gap;
-          if (ty - L < 118 && i > 0) {
-            tDir = 'left';
-            tx = x - gap;
-            ty = y;
-          }
-        } else if (tDir === 'left') {
-          w = L; h = S; ori = 'horiz'; v1 = t.a; v2 = t.b; tx -= w; x = tx; y = ty; tx -= gap;
-          if (tx - L < 88 && i > 0) {
-            tDir = 'down';
-            tx = x + Math.floor(S / 2);
-            ty = y + h + gap;
-          }
-        } else if (tDir === 'down') {
-          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.b; v2 = t.a;
-          x = tx - Math.floor(w / 2); y = ty; ty += h + gap;
-          if (ty + L > boxH - 16 && i > 0) { tDir = 'rightBot'; tx = x + w + gap; }
-        } else {
-          w = L; h = S; ori = 'horiz'; v1 = t.b; v2 = t.a; x = tx; y = ty - h; tx += w + gap;
-        }
-        const el = document.createElement('div');
-        el.className = 'tile tile-board-tile ' + ori;
-        el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
-        el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
-        styleBoardTile(el, i === 0); canvas.appendChild(el);
-      }
-    }
-
-    function renderGame() {
-      document.getElementById('top-code').innerText = state.roomCode;
-      document.getElementById('top-rule').innerText = state.config.gameMode === 'pass_pay' ? 'Passe Paga' : 'Batida';
-      const statusEl = document.getElementById('status');
-      statusEl.innerText = state.status || '';
-      statusEl.style.display = (state.started && !state.roundEnded) ? 'none' : 'block';
-
-      const me = state.mySeat;
-      updateSeat('seat-me', me, true);
-      updateSeat('seat-right', (me + 1) % 4, false);
-      updateSeat('seat-top', (me + 2) % 4, false);
-      updateSeat('seat-left', (me + 3) % 4, false);
-      renderVerticalBoard();
-
-      const handEl = document.getElementById('hand'); handEl.innerHTML = '';
-      state.myHand.forEach((t, idx) => {
-        const div = document.createElement('div');
-        div.className = 'tile hand'; div.onclick = () => clickTile(idx);
-        div.innerHTML = drawHalf(t.a, false) + drawHalf(t.b, false);
-        handEl.appendChild(div);
-      });
-
-      if (state.started && state.currentTurn === me) {
-        const canPlay = state.myHand.some(t => {
-          if (!state.board.length) return true;
-          const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
-          return t.a === f.a || t.b === f.a || t.a === l.b || t.b === l.b;
-        });
-        document.getElementById('btn-pass').style.display = canPlay ? 'none' : 'block';
-      } else {
-        document.getElementById('btn-pass').style.display = 'none';
-        document.getElementById('side-btns').style.display = 'none';
-      }
-    }
-
-    function updateSeat(id, idx, me) {
-      const p = state.players[idx], el = document.getElementById(id);
-      if (!p || !el) return;
-      const defaultEmojis = ['😎', '🤠', '🧐', '🤖'];
-      const emoji = p.isVip ? '👑' : (p.avatar || defaultEmojis[idx] || '😎');
-      const vipTag = p.isVip ? ' <span style="color:#fde047;">[VIP]</span>' : '';
-      const isThinking = state.started && !state.roundEnded && state.currentTurn === idx;
-      const count = p.tileCount ?? p.handCount ?? (Array.isArray(p.hand) ? p.hand.length : '');
-
-      if (me) {
-        const myTurnBadge = isThinking ? ' <span style="background:#fde047;color:#1e1b4b;padding:1px 6px;border-radius:8px;font-size:10px;margin-left:4px;">SUA VEZ</span>' : '';
-        el.innerHTML = `<div class="me-avatar"><div class="me-avatar-in">${esc(emoji)}</div></div><div><div style="font-size:13px;font-weight:bold;">${esc(p.name)}${vipTag}${myTurnBadge}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
-        return;
-      }
-
-      el.classList.toggle('active', isThinking);
-      const thinkBubble = isThinking ? `<div style="background:#fde047;color:#1e1b4b;font-size:10px;font-weight:bold;padding:2px 7px;border-radius:10px;margin-bottom:3px;box-shadow:0 2px 6px rgba(0,0,0,0.5);">Pensando...</div>` : '';
-      const countPill = count !== '' ? `<div class="tile-count-pill">${count}</div>` : '';
-      el.innerHTML = `${thinkBubble}<div class="avatar-ring"><div class="avatar-inner">${esc(emoji)}</div>${countPill}</div><div class="player-tag"><div>${esc(p.name)}${vipTag}</div><div class="player-coins">🪙 ${p.chips}</div></div>`;
-    }
-
-    function clickTile(idx) {
-      if (!state.started || state.currentTurn !== state.mySeat) return;
-      const t = state.myHand[idx];
-      if (!state.board.length) return socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: 'left' });
-      const f = state.board.slice(0, 1).pop(), l = state.board.slice(-1).pop();
-      const fitL = t.a === f.a || t.b === f.a, fitR = t.a === l.b || t.b === l.b;
-      if (!fitL && !fitR) return;
-      if (fitL && fitR && f.a !== l.b) { selectedIdx = idx; document.getElementById('side-btns').style.display = 'flex'; }
-      else socket.emit('playTile', { roomCode: currentRoom, tileIndex: idx, side: fitL ? 'left' : 'right' });
-    }
-    function confirmSide(side) { document.getElementById('side-btns').style.display = 'none'; socket.emit('playTile', { roomCode: currentRoom, tileIndex: selectedIdx, side }); }
-    function passTurn() { socket.emit('passTurn', { roomCode: currentRoom }); }
-  </script>
-</body>
-</html>
-
-    
-                

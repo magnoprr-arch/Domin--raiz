@@ -370,7 +370,7 @@ io.on('connection', (socket) => {
     if (typeof callback === 'function') callback(VALID_VIP_CODES.includes((code || '').trim().toUpperCase()));
   });
 
-  socket.on('createPixOrder', async ({ amount, chips, playerName }) => {
+  require('https')', async ({ amount, chips, playerName }) => {
     const token = process.env.MP_ACCESS_TOKEN;
     if (!token) return socket.emit('pixCreated', { error: 'MP_ACCESS_TOKEN não configurado no Render.' });
     try {

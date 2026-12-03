@@ -488,7 +488,88 @@
         el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
         el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
         canvas.appendCh
-        
+            socket.on('emojiBlast', d => {
+      const t = document.getElementById('emoji-toast');
+      t.textContent = (d.from || 'Jogador') + ': ' + (d.emoji || '');
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.style.display = 'none', 3000);
+    });
+
+    socket.on('gameState', s => {
+      state = s; currentRoom = s.roomCode;
+      document.getElementById('lobby-screen').style.display = 'none';
+      if (!s.started && !s.roundEnded && s.board.length === 0) {
+        document.getElementById('wait-screen').style.display = 'flex';
+        document.getElementById('display-code').innerText = s.roomCode;
+        document.getElementById('player-list').innerHTML = s.players.map((p, i) => `<div style="margin-bottom:4px;">Assento ${i + 1}: <strong>${esc(p.name)}</strong> ${p.isBot ? '(Bot)' : ''}</div>`).join('');
+        document.getElementById('btn-start-game').style.display = s.mySeat === 0 ? 'block' : 'none';
+        return;
+      }
+      document.getElementById('wait-screen').style.display = 'none';
+      if (s.roundEnded) {
+        document.getElementById('round-modal').style.display = 'flex';
+        const meObj = s.players[s.mySeat];
+        if (userProfile) { userProfile.chips = meObj.chips; userProfile.wins = meObj.wins; localStorage.setItem('domino_profile', JSON.stringify(userProfile)); }
+        const banner = document.getElementById('end-banner');
+        if (s.roundSummary.includes(meObj.name)) {
+          banner.className = 'end-banner end-win';
+          banner.innerHTML = `PARABÉNS, ${esc(meObj.name.toUpperCase())}!<br><small>Você venceu a rodada!</small>`;
+          playSoundEffect('win');
+        } else {
+          banner.className = 'end-banner end-lose';
+          banner.innerHTML = 'MAIS SORTE NA PRÓXIMA!<br><small>Tente na próxima rodada!</small>';
+        }
+        document.getElementById('round-desc').innerText = s.roundSummary;
+        document.getElementById('round-players').innerHTML = s.players.map(p =>
+          `<div class="insta-row"><span>${esc(p.name)} (${p.chips} fichas)</span>${p.insta ? `<a class="insta-link" href="https://instagram.com{encodeURIComponent(p.insta)}" target="_blank">@${esc(p.insta)}</a>` : ''}</div>`
+        ).join('');
+        document.getElementById('btn-next-round').style.display = s.mySeat === 0 ? 'block' : 'none';
+      } else document.getElementById('round-modal').style.display = 'none';
+      renderGame();
+    });
+
+    function renderVerticalBoard() {
+      const canvas = document.getElementById('board-canvas'); canvas.innerHTML = '';
+      if (!state.board || !state.board.length) return;
+      const box = document.getElementById('board-box'), boxW = box.clientWidth, boxH = box.clientHeight;
+      const scale = state.board.length > 16 ? 0.68 : (state.board.length > 10 ? 0.80 : 0.95);
+      const L = Math.floor(58 * scale), S = Math.floor(29 * scale), gap = 3;
+      const centerIdx = state.centerIndex || 0, centerTile = state.board[centerIdx];
+      const cDbl = centerTile.a === centerTile.b, cw = cDbl ? L : S, ch = cDbl ? S : L;
+      const startX = Math.floor(boxW / 2), startY = Math.floor(boxH / 2);
+
+      const cEl = document.createElement('div');
+      cEl.className = 'tile tile-board-tile ' + (cDbl ? 'horiz' : 'vert');
+      cEl.style.cssText = `width:${cw}px;height:${ch}px;left:${startX - Math.floor(cw / 2)}px;top:${startY - Math.floor(ch / 2)}px;`;
+      cEl.innerHTML = drawHalf(centerTile.a, cDbl) + drawHalf(centerTile.b, cDbl);
+      canvas.appendChild(cEl);
+
+      let bx = startX, by = startY + Math.floor(ch / 2) + gap, bDir = 'down';
+      for (let i = centerIdx + 1; i < state.board.length; i++) {
+        const t = state.board[i], dbl = t.a === t.b;
+        let w, h, ori, v1, v2, x, y;
+        if (bDir === 'down') {
+          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.a; v2 = t.b;
+          x = bx - Math.floor(w / 2); y = by; by += h + gap;
+          if (by + L > boxH - 18 && i < state.board.length - 1) { bDir = 'right'; bx = startX + Math.floor(L / 2) + gap; by = y + h - S; }
+        } else if (bDir === 'right') {
+          w = L; h = S; ori = 'horiz'; v1 = t.a; v2 = t.b; x = bx; y = by; bx += w + gap;
+          if (bx + L > boxW - 58 && i < state.board.length - 1) { bDir = 'up'; bx = x + w - Math.floor(S / 2); by = y - gap; }
+        } else if (bDir === 'up') {
+          w = dbl ? L : S; h = dbl ? S : L; ori = dbl ? 'horiz' : 'vert'; v1 = t.b; v2 = t.a;
+          by -= h; x = bx - Math.floor(w / 2); y = by; by -= gap;
+          if (by - L < 85 && i < state.board.length - 1) { bDir = 'leftTop'; bx = x - gap; }
+        } else {
+          w = L; h = S; ori = 'horiz'; v1 = t.b; v2 = t.a; bx -= w; x = bx; y = by; bx -= gap;
+        }
+        const el = document.createElement('div');
+        el.className = 'tile tile-board-tile ' + ori;
+        el.style.cssText = `width:${w}px;height:${h}px;left:${x}px;top:${y}px;`;
+        el.innerHTML = drawHalf(v1, ori === 'horiz') + drawHalf(v2, ori === 'horiz');
+        canvas.appendChild(el);
+          }
+      
         
     
   

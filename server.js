@@ -171,4 +171,217 @@ function broadcastRoomState(room) {
     });
   });
 }
+// ================= PARTE 3/4: TURNOS, PASSE PAGA, BOTS & FIM DE RODADA =================
+function clearRoomTimers(room) {
+  if (room.turnTimer) clearTimeout(room.turnTimer);
+  if (room.botLobbyTimer) clearTimeout(room.botLobbyTimer);
+  if (room.botMoveTimer) clearTimeout(room.botMoveTimer);
+}
+
+function fillRoomWithBots(room) {
+  if (!room || room.status !== 'waiting') return;
+  let botIdx = 0;
+  while (room.players.length < 4) {
+    const name = BOT_NAMES[botIdx % BOT_NAMES.length];
+    const avatar = BOT_AVATARS[botIdx % BOT_AVATARS.length];
+    room.players.push({
+      id: `bot_${room.code}_${room.players.length}_${Date.now()}`,
+      name,
+      avatar,
+      isBot: true,
+      hand: []
+    });
+    botIdx++;
+  }
+  startMatch(room);
+}
+
+function startMatch(room) {
+  clearRoomTimers(room);
+  room.status = 'playing';
+  room.board = [];
+  room.leftEnd = null;
+  room.rightEnd = null;
+  room.consecutivePasses = 0;
+
+  const deck = createDeck();
+  room.players.forEach((p, idx) => {
+    p.hand = deck.slice(idx * 7, (idx + 1) * 7);
+  });
+
+  room.turnIndex = findStartingPlayer(room.players);
+  const starter = room.players[room.turnIndex];
+  room.lastAction = `${starter.name} começa a rodada!`;
+
+  broadcastRoomState(room);
+  scheduleNextTurn(room);
+}
+
+function scheduleNextTurn(room) {
+  if (!room || room.status !== 'playing') return;
+  if (room.turnTimer) clearTimeout(room.turnTimer);
+  if (room.botMoveTimer) clearTimeout(room.botMoveTimer);
+
+  const currentPlayer = room.players[room.turnIndex];
+
+  // Temporizador de 60s para jogador humano
+  room.turnTimer = setTimeout(() => {
+    if (room.status === 'playing' && room.players[room.turnIndex]?.id === currentPlayer.id) {
+      handleAutoPlayOrPass(room, room.turnIndex);
+    }
+  }, 60000);
+
+  // Se for bot, joga após 1.8 segundos
+  if (currentPlayer.isBot) {
+    room.botMoveTimer = setTimeout(() => {
+      if (room.status === 'playing' && room.players[room.turnIndex]?.id === currentPlayer.id) {
+        handleAutoPlayOrPass(room, room.turnIndex);
+      }
+    }, 1800);
+  }
+}
+
+function handleAutoPlayOrPass(room, playerIndex) {
+  const player = room.players[playerIndex];
+  if (!player) return;
+
+  const boardEmpty = room.board.length === 0;
+  // Prioriza buchas ou peças com mais pontos
+  const playableIdx = player.hand.findIndex(p => canPlayPiece(p, room.leftEnd, room.rightEnd, boardEmpty));
+
+  if (playableIdx !== -1) {
+    const piece = player.hand[playableIdx];
+    const sides = getPlayableSides(piece, room.leftEnd, room.rightEnd, boardEmpty);
+    executePlay(room, playerIndex, playableIdx, sides[0]);
+  } else {
+    executePass(room, playerIndex);
+  }
+}
+
+function executePlay(room, playerIndex, pieceIndex, side) {
+  const player = room.players[playerIndex];
+  if (!player || room.turnIndex !== playerIndex) return false;
+
+  const piece = player.hand[pieceIndex];
+  if (!piece) return false;
+
+  const boardEmpty = room.board.length === 0;
+  if (!canPlayPiece(piece, room.leftEnd, room.rightEnd, boardEmpty)) return false;
+
+  let orientedPiece = [...piece];
+  if (boardEmpty) {
+    room.board.push(orientedPiece);
+    room.leftEnd = orientedPiece[0];
+    room.rightEnd = orientedPiece[1];
+  } else if (side === 'left') {
+    if (piece[1] === room.leftEnd) {
+      orientedPiece = [piece[0], piece[1]];
+    } else if (piece[0] === room.leftEnd) {
+      orientedPiece = [piece[1], piece[0]];
+    } else {
+      return false;
+    }
+    room.board.unshift(orientedPiece);
+    room.leftEnd = orientedPiece[0];
+  } else if (side === 'right') {
+    if (piece[0] === room.rightEnd) {
+      orientedPiece = [piece[0], piece[1]];
+    } else if (piece[1] === room.rightEnd) {
+      orientedPiece = [piece[1], piece[0]];
+    } else {
+      return false;
+    }
+    room.board.push(orientedPiece);
+    room.rightEnd = orientedPiece[1];
+  } else {
+    return false;
+  }
+
+  player.hand.splice(pieceIndex, 1);
+  room.consecutivePasses = 0;
+  room.lastAction = `${player.name} jogou [${orientedPiece[0]}|${orientedPiece[1]}]`;
+
+  // Verifica se bateu
+  if (player.hand.length === 0) {
+    endRound(room, playerIndex, 'batida');
+    return true;
+  }
+
+  room.turnIndex = (room.turnIndex + 1) % 4;
+  broadcastRoomState(room);
+  scheduleNextTurn(room);
+  return true;
+}
+
+function executePass(room, playerIndex) {
+  const player = room.players[playerIndex];
+  if (!player || room.turnIndex !== playerIndex) return false;
+
+  const boardEmpty = room.board.length === 0;
+  const hasMove = player.hand.some(p => canPlayPiece(p, room.leftEnd, room.rightEnd, boardEmpty));
+  if (hasMove) return false; // Não pode passar se tiver peça válida
+
+  room.consecutivePasses += 1;
+  const nextIndex = (playerIndex + 1) % 4;
+  const receiver = room.players[nextIndex];
+
+  // Regra do Passe Paga: transfere fichas para o jogador seguinte (ou último que jogou)
+  if (room.mode === 'passe_paga' && room.passValue > 0) {
+    room.lastAction = `${player.name} passou e pagou ${room.passValue} fichas para ${receiver.name}!`;
+    io.to(room.code).emit('passPaid', {
+      payerId: player.id,
+      payerName: player.name,
+      receiverId: receiver.id,
+      receiverName: receiver.name,
+      amount: room.passValue
+    });
+  } else {
+    room.lastAction = `${player.name} passou a vez!`;
+  }
+
+  // Verifica se o jogo trancou (4 passes seguidos)
+  if (room.consecutivePasses >= 4) {
+    let winnerIdx = 0;
+    let lowestPoints = Infinity;
+    room.players.forEach((p, idx) => {
+      const pts = countHandPoints(p.hand);
+      if (pts < lowestPoints) {
+        lowestPoints = pts;
+        winnerIdx = idx;
+      }
+    });
+    endRound(room, winnerIdx, 'trancado');
+    return true;
+  }
+
+  room.turnIndex = nextIndex;
+  broadcastRoomState(room);
+  scheduleNextTurn(room);
+  return true;
+}
+
+function endRound(room, winnerIndex, reason) {
+  clearRoomTimers(room);
+  room.status = 'ended';
+  const winner = room.players[winnerIndex];
+  const summary = room.players.map(p => ({
+    id: p.id,
+    name: p.name,
+    avatar: p.avatar,
+    points: countHandPoints(p.hand),
+    hand: p.hand
+  }));
+
+  room.lastAction = reason === 'batida'
+    ? `🏆 ${winner.name} BATEU e venceu a rodada!`
+    : `🔒 Jogo TRANCADO! ${winner.name} venceu com menos pontos!`;
+
+  broadcastRoomState(room);
+  io.to(room.code).emit('roundEnded', {
+    winnerId: winner.id,
+    winnerName: winner.name,
+    reason,
+    summary
+  });
+}
 

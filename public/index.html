@@ -503,4 +503,122 @@ function activateVipCode() {
     showSpeech('👑 VIP ativado!');
   } else alert('Código VIP inválido!');
                               }
+ function triggerSeatSpeech(seatIdx, text) {
+  if (seatIdx === undefined || seatIdx === null || seatIdx < 0) return;
+  seatSpeeches[seatIdx] = text;
+  if (latestState) renderAllSeats(latestState);
+  clearTimeout(seatSpeeches[`t_${seatIdx}`]);
+  seatSpeeches[`t_${seatIdx}`] = setTimeout(() => {
+    delete seatSpeeches[seatIdx];
+    if (latestState) renderAllSeats(latestState);
+  }, 3500);
+}
+
+function renderSnakeBoard(board) {
+  const container = document.getElementById('board-snake');
+  if (!board || board.length === 0) { container.innerHTML = ''; return; }
+
+  const W = container.clientWidth || 350;
+  const H = container.clientHeight || 440;
+  const cx = Math.round(W * 0.50);
+  const startY = Math.round(H * 0.46);
+  const bottomY = Math.round(H * 0.88);
+  const topY = Math.round(H * 0.22);
+  const rightX = Math.round(W * 0.74);
+  const leftX = Math.round(W * 0.26);
+
+  const coords = new Array();
+  let x = cx, y = startY, dir = 'down';
+  const step = 33;
+
+  for (let i = 0; i < board.length; i++) {
+    coords.push({ x, y, dir });
+    if (dir === 'down') {
+      if (y + step <= bottomY) y += step;
+      else { dir = 'right'; x += step; }
+    } else if (dir === 'right') {
+      if (x + step <= rightX) x += step;
+      else { dir = 'up'; y -= step; }
+    } else if (dir === 'up') {
+      if (y - step >= topY) y -= step;
+      else { dir = 'left'; x -= step; }
+    } else if (dir === 'left') {
+      if (x - step >= leftX) x -= step;
+      else { dir = 'down_left'; y += step; }
+    } else {
+      y += step;
+    }
+  }
+
+  container.innerHTML = board.map((t, i) => {
+    const pos = coords[i];
+    const isDouble = t.a === t.b;
+    const isHorizontalDir = (pos.dir === 'right' || pos.dir === 'left');
+    const isVert = isHorizontalDir ? isDouble : !isDouble;
+    const isLatest = (i === 0 || i === board.length - 1);
+    return `<div class="snake-tile ${isVert ? 'vert' : 'horiz'} ${isLatest ? 'latest-glow' : ''}" style="left:${pos.x}px; top:${pos.y}px;">
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAllSeats(s) {
+  const relSeat = (offset) => (s.mySeat + offset) % 4;
+  renderCircularSeat('seat-top',   s.players[relSeat(2)], relSeat(2), relSeat(2) === s.currentTurn && s.started);
+  renderCircularSeat('seat-left',  s.players[relSeat(3)], relSeat(3), relSeat(3) === s.currentTurn && s.started);
+  renderCircularSeat('seat-right', s.players[relSeat(1)], relSeat(1), relSeat(1) === s.currentTurn && s.started);
+  renderBottomBarInfo(s.players[relSeat(0)], relSeat(0), relSeat(0) === s.currentTurn && s.started);
+}
+
+socket.on('gameState', (s) => {
+  latestState = s;
+  currentRoomCode = s.roomCode;
+
+  const me = s.players[s.mySeat];
+  if (me && typeof me.chips === 'number') {
+    userProfile.chips = me.chips;
+    userProfile.wins = me.wins || userProfile.wins;
+    saveStorage();
+  }
+
+  if (!s.started && !s.roundEnded) {
+    document.getElementById('lobby-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('waiting-room').classList.remove('hidden');
+    document.getElementById('wait-room-code').textContent = s.roomCode;
+    updateRoomWhatsappLink(s.roomCode);
+
+    document.getElementById('wait-players-list').innerHTML = s.players.map((p, idx) => {
+      if (!p) return `<div style="color:#64748b; padding:4px 0;">Cadeira ${idx + 1}: Aguardando...</div>`;
+      const isBot = p.id && p.id.startsWith('bot_');
+      return `<div style="padding:4px 0;">${p.avatar} <b>${isBot ? '🤖 BOT' : p.name}</b> ${p.isVip ? '👑' : ''} — 🪙 ${p.chips}</div>`;
+    }).join('');
+    return;
+  }
+
+  document.getElementById('lobby-screen').classList.add('hidden');
+  document.getElementById('waiting-room').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+
+  document.getElementById('hud-room-code').textContent = s.roomCode;
+  document.getElementById('hud-mode-label').textContent = s.config?.gameMode === 'only_win' ? 'Apenas Batida' : 'Passe Paga';
+
+  renderAllSeats(s);
+  renderSnakeBoard(s.board || new Array());
+
+  const isMyTurn = s.started && !s.roundEnded && s.currentTurn === s.mySeat;
+  document.getElementById('my-hand').innerHTML = (s.myHand || new Array()).map((t, idx) => {
+    const playable = isMyTurn && canPlayLocal(t, s.board);
+    return `<div class="hand-tile ${playable ? 'playable' : 'locked'}" onclick="onHandTileClick(${idx})">
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
+    </div>`;
+  }).join('');
+
+  if (s.roundEnded) {
+    document.getElementById('round-end-msg').textContent = s.roundSummary || s.status;
+    openModal('round-end-modal');
+  } else closeModal('round-end-modal');
+});
  

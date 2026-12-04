@@ -359,4 +359,150 @@ function renderPips(num) {
   }
   return `<div class="pip-grid">${cells}</div>`;
 }
+ window.addEventListener('DOMContentLoaded', () => {
+  updateProfileUI();
+  document.getElementById('inp-name').value = userProfile.name !== 'Jogador' ? userProfile.name : '';
+  document.getElementById('inp-insta').value = userProfile.insta || '';
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const inviteRoom = urlParams.get('sala');
+  if (inviteRoom) document.getElementById('inp-room-code').value = inviteRoom.toUpperCase();
+
+  const splash = document.getElementById('splash-screen');
+  const splashImg = document.getElementById('splash-img');
+  const frames = new Array('capa1.png', 'capa2.png', 'capa3.png');
+  let idx = 0;
+
+  const anim = setInterval(() => {
+    idx++;
+    if (idx < frames.length) splashImg.src = frames[idx];
+    else {
+      clearInterval(anim);
+      splash.classList.add('hidden');
+      if (!inviteRoom) document.getElementById('promo-modal').classList.remove('hidden');
+      else joinRoomByCode();
+    }
+  }, 950);
+});
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function toggleEditProfile() { document.getElementById('edit-profile-box').classList.toggle('hidden'); }
+
+function selectAvatar(el, emoji) {
+  document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAvatar = emoji;
+}
+
+function saveAccount() {
+  const nameVal = document.getElementById('inp-name').value.trim().slice(0, 10);
+  const instaVal = document.getElementById('inp-insta').value.trim().replace(/^@+/, '');
+  if (nameVal) userProfile.name = nameVal;
+  userProfile.insta = instaVal;
+  userProfile.avatar = selectedAvatar;
+  saveStorage();
+  document.getElementById('edit-profile-box').classList.add('hidden');
+}
+
+function setGameMode(mode) {
+  selectedGameMode = mode;
+  document.getElementById('mode-pass-pay').className = mode === 'pass_pay' ? 'btn btn-cyan' : 'btn btn-dark';
+  document.getElementById('mode-only-win').className = mode === 'only_win' ? 'btn btn-cyan' : 'btn btn-dark';
+  document.getElementById('pass-cost-row').style.display = mode === 'pass_pay' ? 'block' : 'none';
+}
+
+function createOrJoinPublicRoom() {
+  const passCost = Number(document.getElementById('inp-pass-cost').value || 10);
+  if (userProfile.chips <= 0 || (selectedGameMode === 'pass_pay' && userProfile.chips < passCost)) {
+    document.getElementById('btn-recharge').classList.remove('hidden');
+    openPixModal();
+    return;
+  }
+  socket.emit('createRoom', {
+    playerName: userProfile.name, insta: userProfile.insta, avatar: userProfile.avatar,
+    isVip: userProfile.isVip, chips: userProfile.chips, wins: userProfile.wins,
+    gameMode: selectedGameMode, passCost
+  });
+}
+
+function joinRoomByCode() {
+  const code = document.getElementById('inp-room-code').value.trim().toUpperCase();
+  if (!code) return alert('Digite o código da sala!');
+  if (userProfile.chips <= 0) { openPixModal(); return; }
+  socket.emit('joinRoom', {
+    roomCode: code, playerName: userProfile.name, insta: userProfile.insta,
+    avatar: userProfile.avatar, isVip: userProfile.isVip, chips: userProfile.chips, wins: userProfile.wins
+  });
+}
+
+function forceStartGame() { socket.emit('startGame', { roomCode: currentRoomCode }); }
+function nextRound() { closeModal('round-end-modal'); socket.emit('startGame', { roomCode: currentRoomCode }); }
+
+function updateLobbyWhatsappLink() {
+  const msg = encodeURIComponent(`🎲 Bora jogar Dominó Raiz Online comigo! Entra agora: ${window.location.origin}`);
+  document.getElementById('btn-share-lobby-wa').href = `https://whatsapp.com{msg}`;
+}
+
+function updateRoomWhatsappLink(code) {
+  const inviteUrl = `${window.location.origin}/?sala=${code}`;
+  const msg = encodeURIComponent(`🎲 Te chamei pra mesa de Dominó Raiz Online! Sala *${code}*. Clique pra entrar direto: ${inviteUrl}`);
+  document.getElementById('btn-invite-wa').href = `https://whatsapp.com{msg}`;
+}
+
+function copyRoomInviteLink() {
+  navigator.clipboard?.writeText(`${window.location.origin}/?sala=${currentRoomCode}`);
+  showSpeech('🔗 Link copiado!');
+}
+
+function openPixModal() { document.getElementById('pix-qr-area').classList.add('hidden'); openModal('pix-modal'); }
+
+function buyPixPack(amount, chips, grantVip) {
+  const qrArea = document.getElementById('pix-qr-area');
+  const statusTxt = document.getElementById('pix-status-text');
+  qrArea.classList.remove('hidden');
+  document.getElementById('pix-qr-img').classList.add('hidden');
+  document.getElementById('pix-copy-code').classList.add('hidden');
+  document.getElementById('btn-copy-pix').classList.add('hidden');
+  statusTxt.style.color = '#ffd700';
+  statusTxt.textContent = 'Gerando QR Code Pix...';
+  socket.emit('createPixOrder', { amount, chips, grantVip, playerName: userProfile.name });
+}
+
+socket.on('pixCreated', (data) => {
+  const statusTxt = document.getElementById('pix-status-text');
+  const qrImg = document.getElementById('pix-qr-img');
+  const copyBox = document.getElementById('pix-copy-code');
+  const copyBtn = document.getElementById('btn-copy-pix');
+  if (data.error) { statusTxt.style.color = '#ff5252'; statusTxt.textContent = `Erro: ${data.error}`; return; }
+  statusTxt.style.color = '#00e676';
+  statusTxt.textContent = `Pix de R$ ${Number(data.amount).toFixed(2)} gerado! Aguardando pagamento...`;
+  if (data.qr_code_base64) { qrImg.src = `data:image/png;base64,${data.qr_code_base64}`; qrImg.classList.remove('hidden'); }
+  if (data.copiaECola) { copyBox.value = data.copiaECola; copyBox.classList.remove('hidden'); copyBtn.classList.remove('hidden'); }
+});
+
+function copyPixCode() {
+  const copyBox = document.getElementById('pix-copy-code');
+  copyBox.select();
+  navigator.clipboard?.writeText(copyBox.value);
+  showSpeech('📋 Pix copiado!');
+}
+
+socket.on('pixApproved', (data) => {
+  userProfile.chips += Number(data.chips || 0);
+  if (data.grantVip) userProfile.isVip = true;
+  saveStorage();
+  document.getElementById('btn-recharge').classList.add('hidden');
+  closeModal('pix-modal');
+  showSpeech(`✅ +${data.chips} fichas!`);
+});
+
+function activateVipCode() {
+  const code = document.getElementById('inp-vip-code').value.trim().toUpperCase();
+  if (code === 'VIPRAIZ' || code === 'DOMO2026') {
+    userProfile.isVip = true; userProfile.chips += 1000; saveStorage(); closeModal('vip-modal');
+    showSpeech('👑 VIP ativado!');
+  } else alert('Código VIP inválido!');
+ }
+                       
  

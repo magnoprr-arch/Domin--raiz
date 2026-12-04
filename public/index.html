@@ -621,4 +621,112 @@ socket.on('gameState', (s) => {
     openModal('round-end-modal');
   } else closeModal('round-end-modal');
 });
- 
+ function renderCircularSeat(elId, p, seatIdx, isTurn) {
+  const el = document.getElementById(elId);
+  if (!p) {
+    el.className = `seat-card ${elId}-pos`;
+    el.innerHTML = `<div class="avatar-circle" style="opacity:0.35; font-size:16px; border-color:#475569;">?</div>`;
+    return;
+  }
+  el.className = `seat-card ${elId}-pos ${isTurn ? 'active-turn' : ''}`;
+  const isBot = p.id && p.id.startsWith('bot_');
+  const displayName = isBot ? '🤖 BOT' : p.name.slice(0, 9);
+  const cleanInsta = isBot ? '' : (p.insta || '').replace(/^@+/, '').trim();
+  const instaHtml = cleanInsta ? `<a class="insta-link" href="https://instagram.com{cleanInsta}/" target="_blank" rel="noopener noreferrer">@${cleanInsta.slice(0, 10)}</a>` : '';
+  const msg = seatSpeeches[seatIdx];
+  const topHtml = msg
+    ? `<div style="background:#ffd700; color:#0f172a; border:2px solid #fff; font-size:13px; font-weight:900; padding:4px 10px; border-radius:12px; margin-bottom:4px; max-width:175px; white-space:normal; line-height:1.2; box-shadow:0 4px 12px rgba(0,0,0,0.75); z-index:40;">${msg}</div>`
+    : (isTurn ? `<div class="thinking-pill">Vez...</div>` : `<div style="height:16px;"></div>`);
+
+  el.innerHTML = `
+    ${topHtml}
+    <div class="avatar-row">
+      <div class="avatar-circle">${p.avatar}</div>
+      <div class="tile-count-box">${p.tileCount}</div>
+    </div>
+    <div class="seat-pill">
+      <div class="seat-name">${displayName} ${!isBot && p.isVip ? '👑' : ''}</div>
+      <div class="seat-coins">🪙 ${p.chips}</div>
+      ${instaHtml}
+    </div>
+  `;
+}
+
+function renderBottomBarInfo(p, seatIdx, isTurn) {
+  const el = document.getElementById('seat-bottom');
+  if (!p) return;
+  const msg = seatSpeeches[seatIdx];
+  const bubbleHtml = msg
+    ? `<div style="position:absolute; bottom:46px; left:4px; background:#ffd700; color:#0f172a; border:2px solid #fff; font-size:13px; font-weight:900; padding:5px 12px; border-radius:12px; max-width:210px; white-space:normal; line-height:1.2; box-shadow:0 4px 12px rgba(0,0,0,0.8); z-index:40;">💬 ${msg}</div>`
+    : '';
+  el.innerHTML = `
+    ${bubbleHtml}
+    <div style="background:#081232; border:1.5px solid ${isTurn ? '#00e676' : '#ffd700'}; border-radius:12px; padding:6px 12px; display:flex; align-items:center; gap:6px;">
+      <span style="font-size:14px; color:#ffd700; font-weight:900;">🪙 ${p.chips}</span>
+      ${isTurn ? '<span style="background:#00e676; color:#001a0d; font-size:10px; font-weight:900; padding:2px 6px; border-radius:8px;">SUA VEZ</span>' : ''}
+    </div>
+  `;
+}
+
+function canPlayLocal(tile, board) {
+  if (!board || board.length === 0) return true;
+  const l = board[0].a, r = board[board.length - 1].b;
+  return tile.a === l || tile.b === l || tile.a === r || tile.b === r;
+}
+
+function onHandTileClick(idx) {
+  if (!latestState || !latestState.started || latestState.currentTurn !== latestState.mySeat) return;
+  const tile = latestState.myHand[idx], board = latestState.board;
+  if (!canPlayLocal(tile, board)) return;
+  if (!board || board.length === 0) { socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: idx, side: 'left' }); return; }
+  const l = board[0].a, r = board[board.length - 1].b;
+  const fitsLeft = (tile.a === l || tile.b === l), fitsRight = (tile.a === r || tile.b === r);
+  if (fitsLeft && fitsRight && l !== r) { pendingTileIndex = idx; document.getElementById('side-picker').classList.remove('hidden'); }
+  else socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: idx, side: fitsLeft ? 'left' : 'right' });
+}
+
+function confirmSidePlay(side) {
+  document.getElementById('side-picker').classList.add('hidden');
+  if (pendingTileIndex !== null) { socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: pendingTileIndex, side }); pendingTileIndex = null; }
+}
+
+function passTurn() { socket.emit('passTurn', { roomCode: currentRoomCode }); }
+function sendResenha(msg) {
+  closeModal('resenha-modal');
+  if (latestState) triggerSeatSpeech(latestState.mySeat, msg);
+  socket.emit('quickEmoji', { roomCode: currentRoomCode, msg });
+}
+function sendCustomResenha() {
+  const inp = document.getElementById('inp-custom-resenha'), msg = inp.value.trim();
+  if (!msg) return; inp.value = ''; closeModal('resenha-modal');
+  if (latestState) triggerSeatSpeech(latestState.mySeat, msg);
+  socket.emit('customResenha', { roomCode: currentRoomCode, msg });
+}
+
+function showSpeech(text) {
+  if (latestState) triggerSeatSpeech(latestState.mySeat, text);
+}
+
+socket.on('emojiBlast', (data) => {
+  if (typeof data.seat === 'number') triggerSeatSpeech(data.seat, data.emoji);
+  else if (latestState && data.from) {
+    const idx = latestState.players.findIndex(p => p && p.name === data.from);
+    if (idx !== -1) triggerSeatSpeech(idx, data.emoji);
+  }
+});
+
+setInterval(() => {
+  if (!latestState) return;
+  if (!latestState.started && !latestState.roundEnded && latestState.waitDeadline) {
+    const sec = Math.max(0, Math.ceil((latestState.waitDeadline - Date.now()) / 1000));
+    document.getElementById('wait-timer').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  if (latestState.started && !latestState.roundEnded && latestState.turnDeadline) {
+    const sec = Math.max(0, Math.ceil((latestState.turnDeadline - Date.now()) / 1000));
+    document.getElementById('hud-turn-timer').textContent = `${sec}s`;
+  }
+}, 500);
+</script>
+</body>
+</html>
+

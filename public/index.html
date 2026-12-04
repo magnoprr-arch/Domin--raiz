@@ -7,21 +7,21 @@
 <script src="/socket.io/socket.io.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
-  body { background: radial-gradient(circle at center, #071930 0%, #020813 100%); color: #fff; min-height: 100vh; overflow-x: hidden; }
-  .neon-box { background: rgba(8, 24, 48, 0.92); border: 1.5px solid #00e5ff; box-shadow: 0 0 18px rgba(0, 229, 255, 0.25); border-radius: 16px; }
+  body { background: radial-gradient(circle at center, #141e46 0%, #070b1e 100%); color: #fff; min-height: 100vh; overflow-x: hidden; }
+  .neon-box { background: rgba(13, 25, 62, 0.92); border: 1.5px solid #00e5ff; box-shadow: 0 0 18px rgba(0, 229, 255, 0.25); border-radius: 16px; }
   .btn { border: none; border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
   .btn:active { transform: scale(0.96); }
   .btn-cyan { background: linear-gradient(135deg, #00e5ff, #0088cc); color: #001220; box-shadow: 0 0 12px rgba(0,229,255,0.4); }
   .btn-gold { background: linear-gradient(135deg, #ffd700, #ff9900); color: #1a0f00; box-shadow: 0 0 12px rgba(255,215,0,0.4); }
   .btn-green { background: linear-gradient(135deg, #00e676, #00a152); color: #001a0d; box-shadow: 0 0 12px rgba(0,230,118,0.4); }
-  .btn-dark { background: #102a4c; color: #8be9fd; border: 1px solid #1e4d80; }
+  .btn-dark { background: #16295c; color: #8be9fd; border: 1px solid #2b4c9b; }
   .btn-red { background: linear-gradient(135deg, #ff5252, #c62828); color: #fff; }
   .hidden { display: none !important; }
 
-  #splash-screen { position: fixed; inset: 0; background: #020813; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #splash-img { max-width: 85%; max-height: 70vh; border-radius: 20px; box-shadow: 0 0 30px rgba(0,229,255,0.5); transition: opacity 0.4s; }
+  #splash-screen { position: fixed; inset: 0; background: #070b1e; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #splash-img { max-width: 85%; max-height: 70vh; border-radius: 20px; box-shadow: 0 0 30px rgba(0,229,255,0.5); }
 
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0, 6, 15, 0.88); backdrop-filter: blur(5px); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(4, 8, 24, 0.88); backdrop-filter: blur(5px); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; }
   .modal-card { width: 100%; max-width: 400px; padding: 20px; position: relative; max-height: 90vh; overflow-y: auto; }
   .close-x { position: absolute; top: 10px; right: 12px; background: #ff5252; color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-weight: bold; font-size: 16px; cursor: pointer; z-index: 10; }
 
@@ -29,39 +29,80 @@
   .header-title { text-align: center; font-size: 24px; font-weight: 900; color: #00e5ff; text-shadow: 0 0 12px rgba(0,229,255,0.7); margin-bottom: 12px; }
   .profile-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px; margin-bottom: 14px; }
   .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0; }
-  .avatar-opt { font-size: 26px; background: #0a2240; border: 2px solid transparent; border-radius: 12px; padding: 6px; text-align: center; cursor: pointer; }
-  .avatar-opt.selected { border-color: #00e5ff; background: #113866; box-shadow: 0 0 10px #00e5ff; }
-  .input-field { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid #1e4d80; background: #041224; color: #fff; font-size: 15px; margin-bottom: 10px; outline: none; }
-  .input-field:focus { border-color: #00e5ff; }
+  .avatar-opt { font-size: 26px; background: #102050; border: 2px solid transparent; border-radius: 12px; padding: 6px; text-align: center; cursor: pointer; }
+  .avatar-opt.selected { border-color: #00e5ff; background: #1b3680; box-shadow: 0 0 10px #00e5ff; }
+  .input-field { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid #2b4c9b; background: #081230; color: #fff; font-size: 15px; margin-bottom: 10px; outline: none; }
   .vip-badge { background: linear-gradient(90deg, #ffd700, #ff8c00); color: #000; font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 8px; }
-  .vip-border { border: 2px solid #ffd700 !important; box-shadow: 0 0 14px rgba(255,215,0,0.5) !important; }
+  .vip-border { border: 2.5px solid #ffd700 !important; box-shadow: 0 0 16px rgba(255,215,0,0.65) !important; }
 
-  #game-screen { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: radial-gradient(circle, #082342 0%, #020813 100%); }
-  .top-hud { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; }
-  .seats-area { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin: 6px 0; overflow: hidden; }
-  .seat-row-mid { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-  .player-slot { background: rgba(6, 20, 40, 0.85); border: 1px solid #1e4d80; border-radius: 12px; padding: 6px 10px; text-align: center; min-width: 92px; max-width: 125px; transition: 0.2s; }
-  .player-slot.active-turn { border-color: #00e676; box-shadow: 0 0 14px rgba(0,230,118,0.6); }
-  .insta-link { color: #ff80ab; font-size: 11px; text-decoration: none; display: block; margin-top: 2px; font-weight: bold; }
+  /* MESA ESTILO REFERÊNCIA (TAPETE AZUL-LAVANDA NEON) */
+  #game-screen { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: radial-gradient(circle at top, #28357a 0%, #10173d 65%, #090d24 100%); }
+  .top-hud { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 12px; background: rgba(12, 20, 54, 0.85); border: 1px solid #38bdf8; border-radius: 14px; }
+  .table-wrapper { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 6px 0; }
 
-  #board-container { flex: 1; margin: 6px 4px; background: rgba(3, 14, 28, 0.75); border: 1px dashed #1e4d80; border-radius: 14px; display: flex; align-items: center; overflow-x: auto; padding: 12px; gap: 4px; }
-  .domino-board-tile { display: inline-flex; background: #f8fafc; color: #0f172a; border-radius: 6px; border: 1.5px solid #94a3b8; font-weight: 900; font-size: 15px; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
-  .domino-board-tile.double { flex-direction: column; width: 28px; height: 52px; }
-  .domino-board-tile.normal { flex-direction: row; width: 52px; height: 28px; }
+  /* Tapete central azul-violeta iluminado */
+  #board-container {
+    width: 94%; height: 68%;
+    background: linear-gradient(180deg, #7484d8 0%, #5b6bc0 50%, #4957a8 100%);
+    border: 3px solid #67e8f9;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.65), inset 0 0 24px rgba(15, 23, 66, 0.45);
+    border-radius: 22px;
+    display: flex; align-items: center; overflow-x: auto; padding: 14px; gap: 3px; position: relative;
+  }
+  #board-container::before {
+    content: "Domino"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 46px; font-weight: 900; color: rgba(255, 255, 255, 0.14); pointer-events: none; letter-spacing: 2px;
+  }
+
+  /* Avatares circulares estilo referência */
+  .seat-card { position: absolute; z-index: 10; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .seat-top-pos { top: 0px; left: 50%; transform: translateX(-50%); }
+  .seat-left-pos { left: 2px; top: 48%; transform: translateY(-50%); }
+  .seat-right-pos { right: 2px; top: 48%; transform: translateY(-50%); }
+  .avatar-circle { width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle, #1e3a8a, #0f172a); border: 2.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 10px rgba(0,0,0,0.6); position: relative; }
+  .seat-card.active-turn .avatar-circle { border-color: #00e676; box-shadow: 0 0 16px #00e676; transform: scale(1.08); }
+  .seat-card.vip-seat .avatar-circle { border-color: #ffd700; box-shadow: 0 0 16px #ffd700; }
+  .tile-badge { position: absolute; top: -4px; right: -10px; background: #1e293b; border: 1.5px solid #94a3b8; color: #fff; font-size: 11px; font-weight: 900; padding: 1px 5px; border-radius: 6px; }
+  .seat-pill { background: rgba(10, 16, 42, 0.88); border: 1px solid #334155; border-radius: 10px; padding: 2px 7px; margin-top: 2px; max-width: 96px; }
+  .seat-name { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-coins { font-size: 10px; color: #ffd700; font-weight: 800; }
+  .insta-link { color: #ff80ab; font-size: 9px; text-decoration: none; display: block; font-weight: bold; }
+
+  /* PEÇAS DE DOMINÓ COM BOLINHAS COLORIDAS (PIPS) */
+  .pip-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; padding: 3px; place-items: center; }
+  .pip { width: 6px; height: 6px; border-radius: 50%; display: block; }
+  .pip-1 { background: #dc2626; width: 8px; height: 8px; }
+  .pip-2 { background: #2563eb; }
+  .pip-3 { background: #16a34a; }
+  .pip-4 { background: #9333ea; }
+  .pip-5 { background: #ea580c; }
+  .pip-6 { background: #1e293b; }
+
+  /* Peças na Mesa */
+  .domino-board-tile { display: inline-flex; background: linear-gradient(145deg, #ffffff, #e2e8f0); border-radius: 6px; border: 1.5px solid #94a3b8; flex-shrink: 0; box-shadow: 0 3px 6px rgba(0,0,0,0.45); position: relative; z-index: 2; }
+  .domino-board-tile.double { flex-direction: column; width: 28px; height: 54px; }
+  .domino-board-tile.normal { flex-direction: row; width: 54px; height: 28px; }
+  .domino-board-tile .pip { width: 4.5px; height: 4.5px; }
+  .domino-board-tile .pip-1 { width: 6px; height: 6px; }
   .tile-half { flex: 1; display: flex; align-items: center; justify-content: center; }
-  .domino-board-tile.double .tile-half:first-child { border-bottom: 1.5px solid #64748b; }
-  .domino-board-tile.normal .tile-half:first-child { border-right: 1.5px solid #64748b; }
+  .domino-board-tile.double .tile-half:first-child { border-bottom: 1.5px solid #94a3b8; }
+  .domino-board-tile.normal .tile-half:first-child { border-right: 1.5px solid #94a3b8; }
 
-  #my-hand { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 6px 2px; min-height: 74px; }
-  .hand-tile { width: 38px; height: 68px; border-radius: 8px; display: flex; flex-direction: column; font-weight: 900; font-size: 18px; cursor: pointer; transition: 0.15s; border: 2px solid #00e5ff; }
-  .hand-tile.playable { background: #ffffff; color: #020813; box-shadow: 0 0 12px rgba(0,229,255,0.7); transform: translateY(-4px); }
-  .hand-tile.locked { background: #16263d; color: #5c7699; border-color: #243b5c; }
-  .hand-tile .tile-half:first-child { border-bottom: 2px solid currentColor; }
+  /* Peças na Mão do Jogador (estilo grande igual referência) */
+  #my-hand { display: flex; justify-content: center; gap: 5px; padding: 4px 2px; min-height: 82px; }
+  .hand-tile { width: 44px; height: 80px; border-radius: 8px; display: flex; flex-direction: column; cursor: pointer; transition: 0.15s; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.6); }
+  .hand-tile.playable { background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border: 2px solid #00e5ff; transform: translateY(-6px); box-shadow: 0 0 14px rgba(0,229,255,0.85); }
+  .hand-tile.locked { background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%); border: 2px solid #475569; opacity: 0.78; }
+  .hand-tile .tile-half:first-child { border-bottom: 1.5px solid #94a3b8; }
+  .hand-tile::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 5px; height: 5px; border-radius: 50%; background: #d97706; }
 
+  /* Rodapé com seu perfil + botões */
+  .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+  .my-bottom-profile { display: flex; align-items: center; gap: 8px; background: rgba(10, 16, 42, 0.9); border: 1.5px solid #38bdf8; border-radius: 30px; padding: 4px 12px 4px 4px; }
   #resenha-toast { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #00e5ff, #0077b6); color: #001220; padding: 10px 18px; border-radius: 20px; font-weight: 900; font-size: 15px; z-index: 6000; box-shadow: 0 0 20px rgba(0,229,255,0.8); text-align: center; pointer-events: none; }
 </style>
 </head>
-  <body>
+<body>
 <div id="splash-screen">
   <img id="splash-img" src="capa1.png" alt="Dominó Raiz Online">
   <p style="margin-top:14px; color:#00e5ff; font-weight:bold; letter-spacing:1px;">CARREGANDO MESA...</p>
@@ -146,7 +187,7 @@
   <div class="modal-card neon-box" style="text-align:center;">
     <h2 style="color:#00e5ff; margin-bottom:6px;">Sala: <span id="wait-room-code">----</span></h2>
     <p style="font-size:13px; color:#ffd700; margin-bottom:12px;">Início automático em: <b id="wait-timer">01:20</b></p>
-    <div id="wait-players-list" style="text-align:left; background:#041224; padding:10px; border-radius:10px; margin-bottom:12px; font-size:14px;"></div>
+    <div id="wait-players-list" style="text-align:left; background:#081230; padding:10px; border-radius:10px; margin-bottom:12px; font-size:14px;"></div>
 
     <a id="btn-invite-wa" href="#" target="_blank" class="btn btn-green" style="width:100%; margin-bottom:8px;">
       📲 Convidar Amigos no WhatsApp
@@ -159,42 +200,37 @@
     </button>
   </div>
 </div>
-    <div id="game-screen" class="hidden">
-  <div class="top-hud neon-box">
-    <div>Sala: <b id="hud-room-code" style="color:#00e5ff;">----</b></div>
+
+<!-- MESA DE JOGO ESTILO REFERÊNCIA -->
+<div id="game-screen" class="hidden">
+  <div class="top-hud">
+    <div>Sala: <b id="hud-room-code" style="color:#38bdf8;">----</b></div>
     <div id="hud-status" style="color:#ffd700; font-weight:bold; text-align:center; flex:1; padding:0 6px; font-size:11px;">Aguardando...</div>
     <div style="color:#00e676; font-weight:900;">⏱ <span id="hud-turn-timer">60s</span></div>
   </div>
 
-  <div class="seats-area">
-    <div style="display:flex; justify-content:center;">
-      <div id="seat-top" class="player-slot">Vazio</div>
-    </div>
-
-    <div class="seat-row-mid" style="flex:1; margin:4px 0;">
-      <div id="seat-left" class="player-slot">Vazio</div>
-      <div id="board-container"></div>
-      <div id="seat-right" class="player-slot">Vazio</div>
-    </div>
-
-    <div style="display:flex; justify-content:center; align-items:center; gap:10px;">
-      <div id="seat-bottom" class="player-slot" style="min-width:140px;">Você</div>
-    </div>
+  <div class="table-wrapper">
+    <div id="seat-top" class="seat-card seat-top-pos"></div>
+    <div id="seat-left" class="seat-card seat-left-pos"></div>
+    <div id="board-container"></div>
+    <div id="seat-right" class="seat-card seat-right-pos"></div>
   </div>
 
   <div id="side-picker" class="hidden" style="display:flex; justify-content:center; gap:10px; margin-bottom:6px;">
-    <button class="btn btn-cyan" onclick="confirmSidePlay('left')">⬅️ Ponta de Cima / Esq</button>
-    <button class="btn btn-gold" onclick="confirmSidePlay('right')">Ponta de Baixo / Dir ➡️</button>
+    <button class="btn btn-cyan" onclick="confirmSidePlay('left')">⬅️ Ponta Esq</button>
+    <button class="btn btn-gold" onclick="confirmSidePlay('right')">Ponta Dir ➡️</button>
   </div>
 
   <div id="my-hand"></div>
 
-  <div style="display:flex; gap:8px; justify-content:center; padding-top:4px;">
-    <button class="btn btn-dark" style="flex:1;" onclick="openModal('resenha-modal')">💬 Resenha</button>
-    <button id="btn-pass" class="btn btn-red" style="flex:1;" onclick="passTurn()">⏭️ Passar</button>
+  <div class="bottom-bar">
+    <div id="seat-bottom" class="my-bottom-profile"></div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-dark" style="padding:10px 12px; font-size:12px;" onclick="openModal('resenha-modal')">💬 Resenha</button>
+      <button id="btn-pass" class="btn btn-red" style="padding:10px 12px; font-size:12px;" onclick="passTurn()">⏭️ Passar</button>
+    </div>
   </div>
 </div>
-
 <div id="round-end-modal" class="modal-overlay hidden">
   <div class="modal-card neon-box" style="text-align:center;">
     <h2 style="color:#ffd700; margin-bottom:10px;">🏁 Fim da Rodada</h2>
@@ -203,7 +239,8 @@
     <button class="btn btn-cyan" style="width:100%;" onclick="closeModal('round-end-modal'); openPixModal();">🪙 Comprar Mais Fichas (Pix)</button>
   </div>
 </div>
-    <div id="pix-modal" class="modal-overlay hidden">
+
+<div id="pix-modal" class="modal-overlay hidden">
   <div class="modal-card neon-box" style="text-align:center;">
     <button class="close-x" onclick="closeModal('pix-modal')">✕</button>
     <h2 style="color:#00e5ff; margin-bottom:6px;">🪙 Recarregar Fichas</h2>
@@ -215,7 +252,7 @@
       <button class="btn btn-gold" onclick="buyPixPack(20, 3000, true)">🪙 3.000 Fichas + 👑 VIP — <b>R$ 20,00</b></button>
     </div>
 
-    <div id="pix-qr-area" class="hidden" style="background:#041224; padding:12px; border-radius:12px; margin-bottom:10px;">
+    <div id="pix-qr-area" class="hidden" style="background:#081230; padding:12px; border-radius:12px; margin-bottom:10px;">
       <p id="pix-status-text" style="color:#ffd700; font-weight:bold; margin-bottom:8px; font-size:13px;">Gerando Pix...</p>
       <img id="pix-qr-img" src="" alt="QR Code Pix" class="hidden" style="width:190px; height:190px; background:#fff; padding:6px; border-radius:10px; margin:0 auto 10px;">
       <textarea id="pix-copy-code" class="input-field hidden" rows="2" readonly style="font-size:11px; text-align:center;"></textarea>
@@ -266,7 +303,8 @@
 </div>
 
 <div id="resenha-toast" class="hidden"></div>
-    <script>
+
+<script>
 const socket = io();
 let selectedAvatar = '😎';
 let selectedGameMode = 'pass_pay';
@@ -300,6 +338,25 @@ function updateProfileUI() {
   }
   updateLobbyWhatsappLink();
 }
+ // Desenha as bolinhas coloridas tradicionais (Pips) estilo referência
+const PIP_POSITIONS = {
+  0: new Array(),
+  1: new Array(4),
+  2: new Array(2, 6),
+  3: new Array(2, 4, 6),
+  4: new Array(0, 2, 6, 8),
+  5: new Array(0, 2, 4, 6, 8),
+  6: new Array(0, 2, 3, 5, 6, 8)
+};
+
+function renderPips(num) {
+  const active = PIP_POSITIONS[num] || new Array();
+  let cells = '';
+  for (let i = 0; i < 9; i++) {
+    cells += active.includes(i) ? `<span class="pip pip-${num}"></span>` : `<span></span>`;
+  }
+  return `<div class="pip-grid">${cells}</div>`;
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   updateProfileUI();
@@ -314,7 +371,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const splash = document.getElementById('splash-screen');
   const splashImg = document.getElementById('splash-img');
-  const frames = ['capa1.png', 'capa2.png', 'capa3.png'];
+  const frames = new Array('capa1.png', 'capa2.png', 'capa3.png');
   let idx = 0;
 
   const anim = setInterval(() => {
@@ -400,14 +457,8 @@ function joinRoomByCode() {
   });
 }
 
-function forceStartGame() {
-  socket.emit('startGame', { roomCode: currentRoomCode });
-}
-
-function nextRound() {
-  closeModal('round-end-modal');
-  socket.emit('startGame', { roomCode: currentRoomCode });
-}
+function forceStartGame() { socket.emit('startGame', { roomCode: currentRoomCode }); }
+function nextRound() { closeModal('round-end-modal'); socket.emit('startGame', { roomCode: currentRoomCode }); }
 
 function updateLobbyWhatsappLink() {
   const baseUrl = window.location.origin;
@@ -425,8 +476,8 @@ function copyRoomInviteLink() {
   const inviteUrl = `${window.location.origin}/?sala=${currentRoomCode}`;
   navigator.clipboard?.writeText(inviteUrl);
   showToast('🔗 Link da sala copiado! Cole no WhatsApp ou Instagram.');
-}
-      function openPixModal() {
+ }
+ function openPixModal() {
   document.getElementById('pix-qr-area').classList.add('hidden');
   openModal('pix-modal');
 }
@@ -445,12 +496,7 @@ function buyPixPack(amount, chips, grantVip) {
   statusTxt.style.color = '#ffd700';
   statusTxt.textContent = 'Gerando QR Code Pix...';
 
-  socket.emit('createPixOrder', {
-    amount,
-    chips,
-    grantVip,
-    playerName: userProfile.name
-  });
+  socket.emit('createPixOrder', { amount, chips, grantVip, playerName: userProfile.name });
 }
 
 socket.on('pixCreated', (data) => {
@@ -542,17 +588,17 @@ socket.on('gameState', (s) => {
   document.getElementById('hud-status').textContent = s.status || '';
 
   const relSeat = (offset) => (s.mySeat + offset) % 4;
-  renderSlot('seat-bottom', s.players[relSeat(0)], relSeat(0) === s.currentTurn && s.started);
-  renderSlot('seat-right',  s.players[relSeat(1)], relSeat(1) === s.currentTurn && s.started);
-  renderSlot('seat-top',    s.players[relSeat(2)], relSeat(2) === s.currentTurn && s.started);
-  renderSlot('seat-left',   s.players[relSeat(3)], relSeat(3) === s.currentTurn && s.started);
+  renderCircularSeat('seat-top',   s.players[relSeat(2)], relSeat(2) === s.currentTurn && s.started);
+  renderCircularSeat('seat-left',  s.players[relSeat(3)], relSeat(3) === s.currentTurn && s.started);
+  renderCircularSeat('seat-right', s.players[relSeat(1)], relSeat(1) === s.currentTurn && s.started);
+  renderBottomProfile(s.players[relSeat(0)], relSeat(0) === s.currentTurn && s.started);
 
   const boardEl = document.getElementById('board-container');
   boardEl.innerHTML = (s.board || []).map(t => {
     const isDouble = t.a === t.b;
     return `<div class="domino-board-tile ${isDouble ? 'double' : 'normal'}">
-      <div class="tile-half">${t.a}</div>
-      <div class="tile-half">${t.b}</div>
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
     </div>`;
   }).join('');
 
@@ -561,8 +607,8 @@ socket.on('gameState', (s) => {
   handEl.innerHTML = (s.myHand || []).map((t, idx) => {
     const playable = isMyTurn && canPlayLocal(t, s.board);
     return `<div class="hand-tile ${playable ? 'playable' : 'locked'}" onclick="onHandTileClick(${idx})">
-      <div class="tile-half">${t.a}</div>
-      <div class="tile-half">${t.b}</div>
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
     </div>`;
   }).join('');
 
@@ -574,23 +620,41 @@ socket.on('gameState', (s) => {
   }
 });
 
-function renderSlot(elId, p, isTurn) {
+function renderCircularSeat(elId, p, isTurn) {
   const el = document.getElementById(elId);
   if (!p) {
-    el.className = 'player-slot';
-    el.innerHTML = `<span style="color:#475569; font-size:11px;">Lugar Livre</span>`;
+    el.className = `seat-card ${elId}-pos`;
+    el.innerHTML = `<div class="avatar-circle" style="opacity:0.35; font-size:16px;">?</div>`;
     return;
   }
-  el.className = `player-slot ${isTurn ? 'active-turn' : ''} ${p.isVip ? 'vip-border' : ''}`;
+  el.className = `seat-card ${elId}-pos ${isTurn ? 'active-turn' : ''} ${p.isVip ? 'vip-seat' : ''}`;
   const cleanInsta = (p.insta || '').replace(/^@+/, '').trim();
   const instaHtml = cleanInsta
     ? `<a class="insta-link" href="https://instagram.com{cleanInsta}/" target="_blank" rel="noopener noreferrer">@${cleanInsta}</a>`
     : '';
   el.innerHTML = `
-    <div style="font-size:20px;">${p.avatar}</div>
-    <div style="font-weight:800; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
-    <div style="font-size:11px; color:#ffd700;">🪙 ${p.chips} | 🁣 ${p.tileCount}</div>
-    ${instaHtml}
+    <div class="avatar-circle">
+      ${p.avatar}
+      <span class="tile-badge">${p.tileCount}</span>
+    </div>
+    <div class="seat-pill">
+      <div class="seat-name">${p.isVip ? '👑 ' : ''}${p.name}</div>
+      <div class="seat-coins">🪙 ${p.chips}</div>
+      ${instaHtml}
+    </div>
+  `;
+}
+
+function renderBottomProfile(p, isTurn) {
+  const el = document.getElementById('seat-bottom');
+  if (!p) return;
+  el.style.borderColor = isTurn ? '#00e676' : (p.isVip ? '#ffd700' : '#38bdf8');
+  el.innerHTML = `
+    <div style="width:36px; height:36px; border-radius:50%; background:#1e3a8a; display:flex; align-items:center; justify-content:center; font-size:22px;">${p.avatar}</div>
+    <div>
+      <div style="font-size:12px; font-weight:900;">${p.isVip ? '👑 ' : ''}${p.name}</div>
+      <div style="font-size:12px; color:#ffd700; font-weight:800;">🪙 ${p.chips}</div>
+    </div>
   `;
 }
 
@@ -634,15 +698,8 @@ function confirmSidePlay(side) {
   }
 }
 
-function passTurn() {
-  socket.emit('passTurn', { roomCode: currentRoomCode });
-}
-
-function sendResenha(msg) {
-  closeModal('resenha-modal');
-  socket.emit('quickEmoji', { roomCode: currentRoomCode, msg });
-}
-
+function passTurn() { socket.emit('passTurn', { roomCode: currentRoomCode }); }
+function sendResenha(msg) { closeModal('resenha-modal'); socket.emit('quickEmoji', { roomCode: currentRoomCode, msg }); }
 function sendCustomResenha() {
   const inp = document.getElementById('inp-custom-resenha');
   const msg = inp.value.trim();
@@ -652,9 +709,7 @@ function sendCustomResenha() {
   socket.emit('customResenha', { roomCode: currentRoomCode, msg });
 }
 
-socket.on('emojiBlast', (data) => {
-  showToast(`💬 ${data.from}: ${data.emoji}`);
-});
+socket.on('emojiBlast', (data) => showToast(`💬 ${data.from}: ${data.emoji}`));
 
 function showToast(text) {
   const toast = document.getElementById('resenha-toast');
@@ -680,5 +735,3 @@ setInterval(() => {
 </script>
 </body>
 </html>
-
-      

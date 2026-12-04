@@ -1,4 +1,110 @@
-<body>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dominó Raiz Online</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
+  body { background: #04091a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+  .neon-box { background: rgba(10, 22, 56, 0.94); border: 1.5px solid #00e5ff; box-shadow: 0 0 18px rgba(0, 229, 255, 0.25); border-radius: 16px; }
+  .btn { border: none; border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+  .btn:active { transform: scale(0.96); }
+  .btn-cyan { background: linear-gradient(135deg, #00e5ff, #0088cc); color: #001220; box-shadow: 0 0 12px rgba(0,229,255,0.4); }
+  .btn-gold { background: linear-gradient(135deg, #ffd700, #ff9900); color: #1a0f00; box-shadow: 0 0 12px rgba(255,215,0,0.4); }
+  .btn-green { background: linear-gradient(135deg, #00e676, #00a152); color: #001a0d; box-shadow: 0 0 12px rgba(0,230,118,0.4); }
+  .btn-dark { background: #13285c; color: #8be9fd; border: 1px solid #2b4c9b; }
+  .btn-red { background: linear-gradient(135deg, #ff5252, #c62828); color: #fff; }
+  .hidden { display: none !important; }
+
+  #splash-screen { position: fixed; inset: 0; background: #04091a; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #splash-img { max-width: 85%; max-height: 70vh; border-radius: 20px; box-shadow: 0 0 30px rgba(0,229,255,0.5); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(3, 7, 20, 0.88); backdrop-filter: blur(5px); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-card { width: 100%; max-width: 400px; padding: 20px; position: relative; max-height: 90vh; overflow-y: auto; }
+  .close-x { position: absolute; top: 10px; right: 12px; background: #ff5252; color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-weight: bold; font-size: 16px; cursor: pointer; z-index: 10; }
+
+  #lobby-screen { max-width: 440px; margin: 0 auto; padding: 16px; }
+  .header-title { text-align: center; font-size: 24px; font-weight: 900; color: #00e5ff; text-shadow: 0 0 12px rgba(0,229,255,0.7); margin-bottom: 12px; }
+  .profile-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px; margin-bottom: 14px; }
+  .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0; }
+  .avatar-opt { font-size: 26px; background: #0e1f4d; border: 2px solid transparent; border-radius: 12px; padding: 6px; text-align: center; cursor: pointer; }
+  .avatar-opt.selected { border-color: #00e5ff; background: #18357d; box-shadow: 0 0 10px #00e5ff; }
+  .input-field { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid #2b4c9b; background: #07112e; color: #fff; font-size: 15px; margin-bottom: 10px; outline: none; }
+  .vip-badge { background: linear-gradient(90deg, #ffd700, #ff8c00); color: #000; font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 8px; }
+  .vip-border { border: 2.5px solid #ffd700 !important; box-shadow: 0 0 16px rgba(255,215,0,0.65) !important; }
+
+  #game-screen { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: #030714; }
+  .top-hud { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 13px; background: #081232; border: 1px solid #1e3a8a; border-radius: 12px; }
+  .timer-pill { background: #15803d; border: 1.5px solid #4ade80; color: #fff; font-weight: 900; padding: 2px 14px; border-radius: 14px; font-size: 13px; }
+
+  #table-felt {
+    position: relative; flex: 1; margin: 6px 0;
+    background: radial-gradient(circle at 50% 42%, #3b5bdb 0%, #23389c 55%, #16246b 100%);
+    border: 2.5px solid #00e5ff;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.45), inset 0 0 30px rgba(5, 10, 35, 0.6);
+    border-radius: 20px; overflow: hidden;
+  }
+  #table-felt::before {
+    content: "DOMINÓ RAIZ"; position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    font-size: 30px; font-weight: 900; color: rgba(255, 255, 255, 0.13); pointer-events: none; letter-spacing: 3px; white-space: nowrap;
+  }
+
+  .seat-card { position: absolute; z-index: 15; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .seat-top-pos { top: 8px; left: 50%; transform: translateX(-50%); }
+  .seat-left-pos { left: 8px; top: 32%; transform: translateY(-50%); }
+  .seat-right-pos { right: 8px; top: 32%; transform: translateY(-50%); }
+  .thinking-pill { background: #ffd700; color: #1a0f00; font-size: 9px; font-weight: 900; padding: 1px 7px; border-radius: 10px; margin-bottom: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+  .speech-bubble {
+    background: #ffd700; color: #0f172a; font-size: 10px; font-weight: 900;
+    padding: 2px 8px; border-radius: 10px; margin-bottom: 3px; max-width: 105px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.65); z-index: 30;
+  }
+  .avatar-row { display: flex; align-items: center; gap: 4px; }
+  .avatar-circle { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #1d4ed8, #0f172a); border: 2px solid #ffd700; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }
+  .seat-card.active-turn .avatar-circle { border-color: #00e676; box-shadow: 0 0 18px #00e676; transform: scale(1.07); }
+  .tile-count-box { background: #1e3a8a; border: 1.5px solid #60a5fa; color: #fff; font-size: 11px; font-weight: 900; padding: 2px 5px; border-radius: 6px; }
+  .seat-pill { background: rgba(7, 13, 36, 0.88); border: 1px solid #334155; border-radius: 8px; padding: 2px 6px; margin-top: 2px; max-width: 74px; }
+  .seat-name { font-size: 9px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-coins { font-size: 9px; color: #ffd700; font-weight: 800; }
+  .insta-link { color: #ff80ab; font-size: 8px; text-decoration: none; display: block; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #board-snake { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+
+  .pip-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; padding: 2px; place-items: center; }
+  .pip { width: 4.5px; height: 4.5px; border-radius: 50%; display: block; }
+  .pip-1 { background: #dc2626; width: 6px; height: 6px; }
+  .pip-2 { background: #2563eb; }
+  .pip-3 { background: #16a34a; }
+  .pip-4 { background: #9333ea; }
+  .pip-5 { background: #ea580c; }
+  .pip-6 { background: #0f172a; }
+
+  .snake-tile { position: absolute; display: flex; background: linear-gradient(145deg, #ffffff, #e2e8f0); border-radius: 5px; border: 1.2px solid #94a3b8; box-shadow: 0 2px 5px rgba(0,0,0,0.5); transform: translate(-50%, -50%); }
+  .snake-tile.vert { flex-direction: column; width: 22px; height: 40px; }
+  .snake-tile.horiz { flex-direction: row; width: 40px; height: 22px; }
+  .snake-tile.latest-glow { border: 2px solid #ffd700; box-shadow: 0 0 12px #ffd700; }
+  .tile-half { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .snake-tile.vert .tile-half:first-child { border-bottom: 1px solid #94a3b8; }
+  .snake-tile.horiz .tile-half:first-child { border-right: 1px solid #94a3b8; }
+
+  .bottom-dock { background: linear-gradient(180deg, #131f54 0%, #09102e 100%); border: 1.5px solid #2b4c9b; border-radius: 16px; padding: 6px 8px; }
+  #my-hand { display: flex; justify-content: center; gap: 6px; min-height: 76px; margin-bottom: 6px; }
+  .hand-tile { width: 44px; height: 76px; border-radius: 8px; display: flex; flex-direction: column; cursor: pointer; transition: 0.15s; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.6); }
+  .hand-tile .pip { width: 6px; height: 6px; }
+  .hand-tile .pip-1 { width: 8px; height: 8px; }
+  .hand-tile.playable { background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border: 2px solid #00e5ff; transform: translateY(-4px); box-shadow: 0 0 12px rgba(0,229,255,0.8); }
+  .hand-tile.locked { background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%); border: 1.5px solid #64748b; }
+  .hand-tile .tile-half:first-child { border-bottom: 1.5px solid #94a3b8; }
+  .hand-tile::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 5px; height: 5px; border-radius: 50%; background: #d97706; }
+
+  .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .my-bottom-profile { display: flex; align-items: center; gap: 8px; position: relative; }
+</style>
+</head>
+  <body>
 <div id="splash-screen">
   <img id="splash-img" src="capa1.png" alt="Dominó Raiz Online">
   <p style="margin-top:14px; color:#00e5ff; font-weight:bold; letter-spacing:1px;">CARREGANDO MESA...</p>

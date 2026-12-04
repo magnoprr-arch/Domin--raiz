@@ -478,4 +478,262 @@ function startPaymentPolling(paymentId, socketId, chips, grantVip) {
     } catch (_) {}
   }, 5000);
 }
+// ================= PARTE C =================
+io.on('connection', (socket) => {
+  socket.on('createPixOrder', async (data) => {
+    try {
+      if (!MP_ACCESS_TOKEN) {
+        return socket.emit('pixCreated', { error: 'MP_ACCESS_TOKEN não configurado no Render.' });
+      }
+
+      const amount = Number(data?.amount || 5);
+      const chips = Number(data?.chips || 500);
+      const grantVip = !!data?.grantVip || chips >= 3000;
+      const playerName = (data?.playerName || 'Jogador').trim();
+      const baseUrl = process.env.RENDER_EXTERNAL_URL || 'https://onrender.com';
+      const idempotencyKey = `pix_${socket.id}_${Date.now()}`;
+
+      const paymentBody = {
+        transaction_amount: amount,
+        description: `Pacote ${chips} Fichas - Dominó Raiz Online`,
+        payment_method_id: 'pix',
+        notification_url: `${baseUrl}/webhook/mercadopago`,
+        payer: {
+          email: 'jogador@dominoraiz.com.br',
+          first_name: playerName,
+          last_name: 'DominoRaiz'
+        }
+      };
+
+      const result = await mpRequest('POST', '/v1/payments', paymentBody, {
+        'X-Idempotency-Key': idempotencyKey
+      });
+
+      const txData = result?.point_of_interaction?.transaction_data;
+      if (result?.id && txData?.qr_code) {
+        const paymentId = String(result.id);
+        pendingPayments.set(paymentId, { socketId: socket.id, chips, amount, grantVip });
+
+        socket.emit('pixCreated', {
+          paymentId,
+          qr_code_base64: txData.qr_code_base64 || '',
+          copiaECola: txData.qr_code,
+          amount,
+          chips,
+          grantVip
+        });
+
+        startPaymentPolling(paymentId, socket.id, chips, grantVip);
+      } else {
+        socket.emit('pixCreated', { error: 'Mercado Pago não retornou o QR Code Pix.' });
+      }
+    } catch (err) {
+      console.error('Erro Pix MP:', err.message);
+      socket.emit('pixCreated', { error: err.message || 'Erro de conexão com Mercado Pago' });
+    }
+  });
+
+  // Criar Sala OU Entrar Automaticamente na Fila Pública (Ordem 1-3-4-2)
+  socket.on('createRoom', (data) => {
+    const gameMode = data?.gameMode || data?.mode || 'pass_pay';
+    const passCost = Number(data?.passCost || 10);
+
+    const newPlayer = {
+      id: socket.id,
+      name: (data?.playerName || 'Jogador').slice(0, 14),
+      insta: (data?.insta || '').slice(0, 25),
+      avatar: data?.avatar || '😎',
+      isVip: !!data?.isVip,
+      chips: Number(data?.chips ?? 500),
+      wins: Number(data?.wins ?? 0),
+      isBot: false,
+      hand: []
+    };
+
+    // Procura sala pública aberta com vaga (< 4 humanos) no mesmo modo e passe
+    let openRoom = null;
+    for (const r of rooms.values()) {
+      if (!r.started && !r.roundEnded && getHumanPlayersCount(r) < 4 &&
+          r.config.gameMode === gameMode && r.config.passCost === passCost) {
+        openRoom = r;
+        break;
+      }
+    }
+
+    if (openRoom) {
+      seatNextPlayer(openRoom, newPlayer);
+      socket.join(openRoom.code);
+      socket.data.roomCode = openRoom.code;
+
+      if (getHumanPlayersCount(openRoom) === 4) {
+        startRound(openRoom);
+      } else {
+        openRoom.status = `${newPlayer.name} entrou na mesa! (${getHumanPlayersCount(openRoom)}/4 jogadores)`;
+        broadcastState(openRoom);
+      }
+      return;
+    }
+
+    // Cria nova sala se não houver nenhuma aberta
+    const code = generateRoomCode();
+    const room = {
+      code,
+      started: false,
+      roundEnded: false,
+      currentTurn: 0,
+      players: [null, null, null, null],
+      board: [],
+      centerIdx: 0,
+      consecutivePasses: 0,
+      config: { gameMode, passCost },
+      waitDeadline: Date.now() + 80000,
+      turnDeadline: null,
+      status: 'Aguardando jogadores online...',
+      roundSummary: '',
+      waitTimer: null,
+      turnTimer: null,
+      botTimer: null
+    };
+
+    seatNextPlayer(room, newPlayer);
+
+    // Quando o tempo acabar: se tiver 1 humano entra bot; se tiver 2+ humanos jogam só os humanos!
+    room.waitTimer = setTimeout(() => {
+      if (rooms.has(code) && !room.started) startOrFillRoom(room);
+    }, 80000);
+
+    rooms.set(code, room);
+    socket.join(code);
+    socket.data.roomCode = code;
+    broadcastState(room);
+  });
+
+  // Entrar em Sala por Código (também segue ordem 1-3-4-2)
+  socket.on('joinRoom', (data) => {
+    const code = (data?.roomCode || '').toUpperCase().trim();
+    const room = rooms.get(code);
+
+    if (!room || room.started || getHumanPlayersCount(room) >= 4) {
+      return;
+    }
+
+    const newPlayer = {
+      id: socket.id,
+      name: (data?.playerName || 'Jogador').slice(0, 14),
+      insta: (data?.insta || '').slice(0, 25),
+      avatar: data?.avatar || '🤠',
+      isVip: !!data?.isVip,
+      chips: Number(data?.chips ?? 500),
+      wins: Number(data?.wins ?? 0),
+      isBot: false,
+      hand: []
+    };
+
+    seatNextPlayer(room, newPlayer);
+    socket.join(code);
+    socket.data.roomCode = code;
+
+    if (getHumanPlayersCount(room) === 4) {
+      startRound(room);
+    } else {
+      room.status = `${newPlayer.name} entrou na sala!`;
+      broadcastState(room);
+    }
+  });
+
+  // Iniciar Agora / Próxima Rodada (Bots só entram se houver 1 humano)
+  socket.on('startGame', (data) => {
+    const code = data?.roomCode || socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+
+    if (!room.started && !room.roundEnded) {
+      startOrFillRoom(room);
+    } else if (room.roundEnded) {
+      startRound(room);
+    }
+  });
+
+  socket.on('playTile', (data) => {
+    const code = data?.roomCode || socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || !room.started || room.roundEnded) return;
+
+    const seatIdx = room.players.findIndex(p => p && p.id === socket.id);
+    if (seatIdx !== -1) {
+      playTileMove(room, seatIdx, Number(data?.tileIndex), data?.side || 'left');
+    }
+  });
+
+  socket.on('passTurn', (data) => {
+    const code = data?.roomCode || socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || !room.started || room.roundEnded) return;
+
+    const seatIdx = room.players.findIndex(p => p && p.id === socket.id);
+    if (seatIdx !== -1) {
+      passTurnMove(room, seatIdx);
+    }
+  });
+
+  socket.on('quickEmoji', (data) => {
+    const code = data?.roomCode || socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+    const sender = room.players.find(p => p && p.id === socket.id);
+    io.to(code).emit('emojiBlast', {
+      from: sender?.name || 'Jogador',
+      emoji: data?.msg || ''
+    });
+  });
+
+  socket.on('customResenha', (data) => {
+    const code = data?.roomCode || socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+    const sender = room.players.find(p => p && p.id === socket.id);
+    io.to(code).emit('emojiBlast', {
+      from: sender?.name || 'Jogador',
+      emoji: (data?.msg || '').slice(0, 45)
+    });
+  });
+
+  socket.on('disconnect', () => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+
+    const idx = room.players.findIndex(p => p && p.id === socket.id);
+    if (idx === -1) return;
+
+    const remainingHumans = room.players.filter((p, i) => i !== idx && p && !p.isBot).length;
+    if (remainingHumans === 0) {
+      clearTimers(room);
+      rooms.delete(code);
+      return;
+    }
+
+    if (!room.started && !room.roundEnded) {
+      room.players[idx] = null;
+      broadcastState(room);
+    } else {
+      const oldName = room.players[idx].name;
+      room.players[idx] = null;
+      room.status = `${oldName} saiu da mesa.`;
+      if (room.started && !room.roundEnded && room.currentTurn === idx) {
+        room.currentTurn = getNextOccupiedSeat(room, idx);
+        scheduleTurn(room);
+      }
+      broadcastState(room);
+    }
+  });
+});
+
+app.get('/health', (req, res) => res.status(200).send('OK'));
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Dominó Raiz Online rodando na porta ${PORT}`);
+});
+        
 

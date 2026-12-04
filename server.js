@@ -145,7 +145,7 @@ function broadcastState(room) {
       tileCount: p.hand.length
     }));
 
-    io.to(player.id).emit('state', {
+    const payload = {
       roomCode: room.code,
       started: room.started,
       roundEnded: room.roundEnded,
@@ -160,7 +160,10 @@ function broadcastState(room) {
       turnDeadline: room.turnDeadline,
       status: room.status,
       roundSummary: room.roundSummary || ''
-    });
+    };
+
+    io.to(player.id).emit('gameState', payload);
+    io.to(player.id).emit('state', payload);
   });
 }
 
@@ -448,7 +451,7 @@ io.on('connection', (socket) => {
       centerIdx: 0,
       consecutivePasses: 0,
       config: {
-        gameMode: data?.gameMode || 'pass_pay',
+        gameMode: data?.gameMode || data?.mode || 'pass_pay',
         passCost: Number(data?.passCost || 10)
       },
       waitDeadline: Date.now() + 80000,
@@ -593,4 +596,4 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Dominó Raiz Online rodando na porta ${PORT}`);
 });
-  
+        

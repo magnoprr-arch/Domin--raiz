@@ -233,3 +233,129 @@
     </div>
   </div>
 </div>
+<div id="round-end-modal" class="modal-overlay hidden">
+  <div class="modal-card neon-box" style="text-align:center;">
+    <h2 style="color:#ffd700; margin-bottom:10px;">🏁 Fim da Rodada</h2>
+    <p id="round-end-msg" style="font-size:15px; margin-bottom:16px; line-height:1.4;"></p>
+    <button class="btn btn-green" style="width:100%; margin-bottom:8px;" onclick="nextRound()">🔄 Próxima Rodada</button>
+    <button class="btn btn-cyan" style="width:100%;" onclick="closeModal('round-end-modal'); openPixModal();">🪙 Comprar Mais Fichas (Pix)</button>
+  </div>
+</div>
+
+<div id="pix-modal" class="modal-overlay hidden">
+  <div class="modal-card neon-box" style="text-align:center;">
+    <button class="close-x" onclick="closeModal('pix-modal')">✕</button>
+    <h2 style="color:#00e5ff; margin-bottom:6px;">🪙 Recarregar Fichas</h2>
+    <p style="font-size:13px; color:#cbd5e1; margin-bottom:12px;">Escolha um pacote. Crédito liberado na hora após o Pix!</p>
+
+    <div id="pix-packages" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+      <button class="btn btn-dark" onclick="buyPixPack(5, 500, false)">🪙 500 Fichas — <b>R$ 5,00</b></button>
+      <button class="btn btn-dark" onclick="buyPixPack(10, 1200, false)">🪙 1.200 Fichas — <b>R$ 10,00</b></button>
+      <button class="btn btn-gold" onclick="buyPixPack(20, 3000, true)">🪙 3.000 Fichas + 👑 VIP — <b>R$ 20,00</b></button>
+    </div>
+
+    <div id="pix-qr-area" class="hidden" style="background:#07112e; padding:12px; border-radius:12px; margin-bottom:10px;">
+      <p id="pix-status-text" style="color:#ffd700; font-weight:bold; margin-bottom:8px; font-size:13px;">Gerando Pix...</p>
+      <img id="pix-qr-img" src="" alt="QR Code Pix" class="hidden" style="width:190px; height:190px; background:#fff; padding:6px; border-radius:10px; margin:0 auto 10px;">
+      <textarea id="pix-copy-code" class="input-field hidden" rows="2" readonly style="font-size:11px; text-align:center;"></textarea>
+      <button id="btn-copy-pix" class="btn btn-green hidden" style="width:100%;" onclick="copyPixCode()">📋 Copiar Código Pix</button>
+    </div>
+
+    <button class="btn btn-dark" style="width:100%;" onclick="closeModal('pix-modal')">Voltar ao Jogo</button>
+  </div>
+</div>
+
+<div id="vip-modal" class="modal-overlay hidden">
+  <div class="modal-card neon-box" style="text-align:center;">
+    <button class="close-x" onclick="closeModal('vip-modal')">✕</button>
+    <h2 style="color:#ffd700; margin-bottom:8px;">👑 Passe VIP Raiz</h2>
+    <p style="font-size:13px; color:#cbd5e1; margin-bottom:12px;">Destaque dourado na mesa, coroa VIP e +1.000 fichas de bônus!</p>
+    <button class="btn btn-gold" style="width:100%; margin-bottom:12px;" onclick="closeModal('vip-modal'); openPixModal(); buyPixPack(15, 1000, true);">
+      ⚡ Ativar VIP Agora via Pix (R$ 15,00)
+    </button>
+    <p style="font-size:12px; color:#8be9fd; margin-bottom:6px;">Já tem um código VIP? Digite abaixo:</p>
+    <input id="inp-vip-code" class="input-field" type="text" placeholder="Código VIP" style="text-transform:uppercase;">
+    <button class="btn btn-cyan" style="width:100%; margin-bottom:8px;" onclick="activateVipCode()">Ativar Código</button>
+    <button class="btn btn-dark" style="width:100%;" onclick="closeModal('vip-modal')">Voltar</button>
+  </div>
+</div>
+
+<div id="resenha-modal" class="modal-overlay hidden">
+  <div class="modal-card neon-box" style="text-align:center;">
+    <button class="close-x" onclick="closeModal('resenha-modal')">✕</button>
+    <h3 style="color:#00e5ff; margin-bottom:10px;">💬 Resenha da Mesa</h3>
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px;">
+      <button class="btn btn-dark" onclick="sendResenha('😂 HAHA!')">😂 HAHA</button>
+      <button class="btn btn-dark" onclick="sendResenha('🔥 FOGO!')">🔥 FOGO</button>
+      <button class="btn btn-dark" onclick="sendResenha('😭 CHORA!')">😭 CHORA</button>
+      <button class="btn btn-dark" onclick="sendResenha('👀 OLHO!')">👀 OLHO</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+      <button class="btn btn-dark" style="font-size:12px;" onclick="sendResenha('Passou? Paga o passe!')">Passou? Paga o passe!</button>
+      <button class="btn btn-dark" style="font-size:12px;" onclick="sendResenha('Tranca não, covarde!')">Tranca não, covarde!</button>
+      <button class="btn btn-dark" style="font-size:12px;" onclick="sendResenha('Lá vem chumbo pesado!')">Lá vem chumbo pesado!</button>
+      <button class="btn btn-dark" style="font-size:12px;" onclick="sendResenha('Joga logo, tá dormindo?')">Joga logo, tá dormindo?</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <input id="inp-custom-resenha" class="input-field" style="margin-bottom:0;" maxlength="32" placeholder="Escreva sua resenha...">
+      <button class="btn btn-cyan" onclick="sendCustomResenha()">Enviar</button>
+    </div>
+    <button class="btn btn-red" style="width:100%;" onclick="closeModal('resenha-modal')">Fechar</button>
+  </div>
+</div>
+
+<script>
+const socket = io();
+let selectedAvatar = '😎';
+let selectedGameMode = 'pass_pay';
+let currentRoomCode = '';
+let pendingTileIndex = null;
+let latestState = null;
+const seatSpeeches = {};
+
+let userProfile = JSON.parse(localStorage.getItem('dominoRaizProfile') || 'null');
+if (!userProfile) {
+  userProfile = { name: 'Jogador', insta: '', avatar: '😎', isVip: false, chips: 500, wins: 0 };
+  localStorage.setItem('dominoRaizProfile', JSON.stringify(userProfile));
+}
+
+function saveStorage() {
+  localStorage.setItem('dominoRaizProfile', JSON.stringify(userProfile));
+  updateProfileUI();
+}
+
+function updateProfileUI() {
+  document.getElementById('disp-avatar').textContent = userProfile.avatar || '😎';
+  document.getElementById('disp-name').textContent = userProfile.name || 'Jogador';
+  document.getElementById('disp-chips').textContent = userProfile.chips;
+  const vipBadge = document.getElementById('disp-vip');
+  const profCard = document.getElementById('profile-card');
+  if (userProfile.isVip) {
+    vipBadge.classList.remove('hidden');
+    profCard.classList.add('vip-border');
+  } else {
+    vipBadge.classList.add('hidden');
+    profCard.classList.remove('vip-border');
+  }
+  updateLobbyWhatsappLink();
+}
+
+const PIP_POSITIONS = {
+  0: new Array(),
+  1: new Array(4),
+  2: new Array(2, 6),
+  3: new Array(2, 4, 6),
+  4: new Array(0, 2, 6, 8),
+  5: new Array(0, 2, 4, 6, 8),
+  6: new Array(0, 2, 3, 5, 6, 8)
+};
+
+function renderPips(num) {
+  const active = PIP_POSITIONS[num] || new Array();
+  let cells = '';
+  for (let i = 0; i < 9; i++) {
+    cells += active.includes(i) ? `<span class="pip pip-${num}"></span>` : `<span></span>`;
+  }
+  return `<div class="pip-grid">${cells}</div>`;
+}
+ 

@@ -175,7 +175,7 @@ function clearTimers(room) {
 }
 // ================= PARTE B =================
 // Ordem de entrada: 1º -> 0 (baixo), 2º -> 2 (cima/frente), 3º -> 3 (esq), 4º -> 1 (dir)
-const SEAT_ORDER =;
+const SEAT_ORDER =;[0, 2, 3, 1]
 
 function seatNextPlayer(room, playerObj) {
   for (const seatIdx of SEAT_ORDER) {

@@ -504,5 +504,227 @@ function activateVipCode() {
     showSpeech('👑 VIP ativado!');
   } else alert('Código VIP inválido!');
  }
+ function triggerSeatSpeech(seatIdx, text) {
+  if (seatIdx === undefined || seatIdx === null || seatIdx < 0) return;
+  seatSpeeches[seatIdx] = text;
+  if (latestState) renderAllSeats(latestState);
+  clearTimeout(seatSpeeches[`t_${seatIdx}`]);
+  seatSpeeches[`t_${seatIdx}`] = setTimeout(() => {
+    delete seatSpeeches[seatIdx];
+    if (latestState) renderAllSeats(latestState);
+  }, 3000);
+}
+
+function renderSnakeBoard(board) {
+  const container = document.getElementById('board-snake');
+  if (!board || board.length === 0) { container.innerHTML = ''; return; }
+
+  const W = container.clientWidth || 340;
+  const H = container.clientHeight || 420;
+  const cx = Math.round(W * 0.48);
+  const startY = Math.round(H * 0.42);
+  const bottomY = Math.round(H * 0.88);
+  const topTurnY = Math.round(H * 0.54);
+  const rightX = Math.round(W * 0.72);
+
+  const coords = new Array();
+  let x = cx, y = startY, dir = 'down';
+  const step = 36;
+
+  for (let i = 0; i < board.length; i++) {
+    coords.push({ x, y, dir, idx: i });
+    if (dir === 'down') {
+      if (y + step <= bottomY) y += step;
+      else { dir = 'right'; x += step; }
+    } else if (dir === 'right') {
+      if (x + step <= rightX) x += step;
+      else { dir = 'up'; y -= step; }
+    } else if (dir === 'up') {
+      if (y - step >= topTurnY) y -= step;
+      else { dir = 'left'; x -= step; }
+    } else {
+      x -= step;
+    }
+  }
+
+  container.innerHTML = board.map((t, i) => {
+    const pos = coords[i];
+    const isDouble = t.a === t.b;
+    const isVert = (pos.dir === 'down' || pos.dir === 'up') ? !isDouble : isDouble;
+    const isLatest = (i === 0 || i === board.length - 1);
+    return `<div class="snake-tile ${isVert ? 'vert' : 'horiz'} ${isLatest ? 'latest-glow' : ''}" style="left:${pos.x}px; top:${pos.y}px;">
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAllSeats(s) {
+  const relSeat = (offset) => (s.mySeat + offset) % 4;
+  renderCircularSeat('seat-top',   s.players[relSeat(2)], relSeat(2), relSeat(2) === s.currentTurn && s.started);
+  renderCircularSeat('seat-left',  s.players[relSeat(3)], relSeat(3), relSeat(3) === s.currentTurn && s.started);
+  renderCircularSeat('seat-right', s.players[relSeat(1)], relSeat(1), relSeat(1) === s.currentTurn && s.started);
+  renderBottomProfile(s.players[relSeat(0)], relSeat(0), relSeat(0) === s.currentTurn && s.started);
+}
+
+socket.on('gameState', (s) => {
+  latestState = s;
+  currentRoomCode = s.roomCode;
+
+  const me = s.players[s.mySeat];
+  if (me && typeof me.chips === 'number') {
+    userProfile.chips = me.chips;
+    userProfile.wins = me.wins || userProfile.wins;
+    saveStorage();
+  }
+
+  if (!s.started && !s.roundEnded) {
+    document.getElementById('lobby-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('waiting-room').classList.remove('hidden');
+    document.getElementById('wait-room-code').textContent = s.roomCode;
+    updateRoomWhatsappLink(s.roomCode);
+
+    document.getElementById('wait-players-list').innerHTML = s.players.map((p, idx) => {
+      if (!p) return `<div style="color:#64748b; padding:4px 0;">Cadeira ${idx + 1}: Aguardando...</div>`;
+      const isBot = p.id && p.id.startsWith('bot_');
+      return `<div style="padding:4px 0;">${p.avatar} <b>${isBot ? '🤖 BOT' : p.name}</b> ${p.isVip ? '👑' : ''} — 🪙 ${p.chips}</div>`;
+    }).join('');
+    return;
+  }
+
+  document.getElementById('lobby-screen').classList.add('hidden');
+  document.getElementById('waiting-room').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+
+  document.getElementById('hud-room-code').textContent = s.roomCode;
+  document.getElementById('hud-mode-label').textContent = s.config?.gameMode === 'only_win' ? 'Apenas Batida' : 'Passe Paga';
+
+  renderAllSeats(s);
+  renderSnakeBoard(s.board || new Array());
+
+  const isMyTurn = s.started && !s.roundEnded && s.currentTurn === s.mySeat;
+  document.getElementById('my-hand').innerHTML = (s.myHand || new Array()).map((t, idx) => {
+    const playable = isMyTurn && canPlayLocal(t, s.board);
+    return `<div class="hand-tile ${playable ? 'playable' : 'locked'}" onclick="onHandTileClick(${idx})">
+      <div class="tile-half">${renderPips(t.a)}</div>
+      <div class="tile-half">${renderPips(t.b)}</div>
+    </div>`;
+  }).join('');
+
+  if (s.roundEnded) {
+    document.getElementById('round-end-msg').textContent = s.roundSummary || s.status;
+    openModal('round-end-modal');
+  } else closeModal('round-end-modal');
+});
+
+function renderCircularSeat(elId, p, seatIdx, isTurn) {
+  const el = document.getElementById(elId);
+  if (!p) {
+    el.className = `seat-card ${elId}-pos`;
+    el.innerHTML = `<div class="avatar-circle" style="opacity:0.35; font-size:16px; border-color:#475569;">?</div>`;
+    return;
+  }
+  el.className = `seat-card ${elId}-pos ${isTurn ? 'active-turn' : ''}`;
+  const isBot = p.id && p.id.startsWith('bot_');
+  const displayName = isBot ? '🤖 BOT' : p.name.slice(0, 9);
+  const cleanInsta = isBot ? '' : (p.insta || '').replace(/^@+/, '').trim();
+  const instaHtml = cleanInsta ? `<a class="insta-link" href="https://instagram.com{cleanInsta}/" target="_blank" rel="noopener noreferrer">@${cleanInsta.slice(0, 10)}</a>` : '';
+  const msg = seatSpeeches[seatIdx];
+  const topHtml = msg
+    ? `<div class="speech-bubble">${msg}</div>`
+    : (isTurn ? `<div class="thinking-pill">Vez...</div>` : `<div style="height:16px;"></div>`);
+
+  el.innerHTML = `
+    ${topHtml}
+    <div class="avatar-row">
+      <div class="avatar-circle">${p.avatar}</div>
+      <div class="tile-count-box">${p.tileCount}</div>
+    </div>
+    <div class="seat-pill">
+      <div class="seat-name">${displayName} ${!isBot && p.isVip ? '👑' : ''}</div>
+      <div class="seat-coins">🪙 ${p.chips}</div>
+      ${instaHtml}
+    </div>
+  `;
+}
+
+function renderBottomProfile(p, seatIdx, isTurn) {
+  const el = document.getElementById('seat-bottom');
+  if (!p) return;
+  const msg = seatSpeeches[seatIdx];
+  const bubbleHtml = msg ? `<div class="speech-bubble" style="position:absolute; bottom:50px; left:4px;">${msg}</div>` : '';
+  el.innerHTML = `
+    ${bubbleHtml}
+    <div style="width:40px; height:40px; border-radius:50%; background:#1e3a8a; border:2px solid ${isTurn ? '#00e676' : '#ffd700'}; display:flex; align-items:center; justify-content:center; font-size:22px;">${p.avatar}</div>
+    <div>
+      <div style="font-size:12px; font-weight:900;">${p.name.slice(0, 9)} ${p.isVip ? '👑' : ''}</div>
+      <div style="font-size:11px; color:#ffd700; font-weight:800;">🪙 ${p.chips}</div>
+    </div>
+  `;
+}
+
+function canPlayLocal(tile, board) {
+  if (!board || board.length === 0) return true;
+  const l = board[0].a, r = board[board.length - 1].b;
+  return tile.a === l || tile.b === l || tile.a === r || tile.b === r;
+}
+
+function onHandTileClick(idx) {
+  if (!latestState || !latestState.started || latestState.currentTurn !== latestState.mySeat) return;
+  const tile = latestState.myHand[idx], board = latestState.board;
+  if (!canPlayLocal(tile, board)) return;
+  if (!board || board.length === 0) { socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: idx, side: 'left' }); return; }
+  const l = board[0].a, r = board[board.length - 1].b;
+  const fitsLeft = (tile.a === l || tile.b === l), fitsRight = (tile.a === r || tile.b === r);
+  if (fitsLeft && fitsRight && l !== r) { pendingTileIndex = idx; document.getElementById('side-picker').classList.remove('hidden'); }
+  else socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: idx, side: fitsLeft ? 'left' : 'right' });
+}
+
+function confirmSidePlay(side) {
+  document.getElementById('side-picker').classList.add('hidden');
+  if (pendingTileIndex !== null) { socket.emit('playTile', { roomCode: currentRoomCode, tileIndex: pendingTileIndex, side }); pendingTileIndex = null; }
+}
+
+function passTurn() { socket.emit('passTurn', { roomCode: currentRoomCode }); }
+function sendResenha(msg) {
+  closeModal('resenha-modal');
+  if (latestState) triggerSeatSpeech(latestState.mySeat, msg);
+  socket.emit('quickEmoji', { roomCode: currentRoomCode, msg });
+}
+function sendCustomResenha() {
+  const inp = document.getElementById('inp-custom-resenha'), msg = inp.value.trim();
+  if (!msg) return; inp.value = ''; closeModal('resenha-modal');
+  if (latestState) triggerSeatSpeech(latestState.mySeat, msg);
+  socket.emit('customResenha', { roomCode: currentRoomCode, msg });
+}
+
+function showSpeech(text) {
+  if (latestState) triggerSeatSpeech(latestState.mySeat, text);
+}
+
+socket.on('emojiBlast', (data) => {
+  if (typeof data.seat === 'number') triggerSeatSpeech(data.seat, data.emoji);
+  else if (latestState && data.from) {
+    const idx = latestState.players.findIndex(p => p && p.name === data.from);
+    if (idx !== -1) triggerSeatSpeech(idx, data.emoji);
+  }
+});
+
+setInterval(() => {
+  if (!latestState) return;
+  if (!latestState.started && !latestState.roundEnded && latestState.waitDeadline) {
+    const sec = Math.max(0, Math.ceil((latestState.waitDeadline - Date.now()) / 1000));
+    document.getElementById('wait-timer').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  if (latestState.started && !latestState.roundEnded && latestState.turnDeadline) {
+    const sec = Math.max(0, Math.ceil((latestState.turnDeadline - Date.now()) / 1000));
+    document.getElementById('hud-turn-timer').textContent = `${sec}s`;
+  }
+}, 500);
+</script>
+</body>
+</html>
+
                        
  
